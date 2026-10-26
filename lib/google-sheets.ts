@@ -1,5 +1,6 @@
 import Papa from 'papaparse'
-import type { Equipo, Partido, ConfiguracionTorneo, HabilitacionTorneos, Posicion, InstagramPost, Sancion, JugadorBuenaFe, JugadorConEstadisticas, Producto } from './types'
+import type { Equipo, Partido, ConfiguracionTorneo, HabilitacionTorneos, Posicion, InstagramPost, Sancion, JugadorBuenaFe, JugadorConEstadisticas, Producto, Llave } from './types'
+import { armarLlave } from './llaves'
 import { equiposMock, partidosMock, configuracionMock } from './mock-data'
 
 // Usamos tu ID de planilla. Asegurate de que esté Pública (Cualquier usuario con el vínculo -> Lector)
@@ -453,6 +454,10 @@ function calcularTabla(equipos: Equipo[], partidos: Partido[], sanciones: Sancio
 // clasificados a Copa cambiarían cada semana.
 const ULTIMA_FECHA_REGULAR = 7
 
+// Última fecha de Copa de Oro/Plata. Lo que se juegue después es de las llaves
+// (Playoff/Playout) y no debe mover la tabla de Copa, que es la que define los cruces.
+const ULTIMA_FECHA_COPA = 11
+
 export async function getTablaPosicionesPorGrupo(grupo: '1' | '2'): Promise<Posicion[]> {
   const [equipos, partidos, sanciones] = await Promise.all([
     getEquipos(),
@@ -483,18 +488,12 @@ async function getEquiposCopaDeOro(): Promise<Set<string>> {
 // Copa de ORO/PLATA: automático, ver getEquiposCopaDeOro. Los puntos de esa
 // tabla arrancan de los partidos que esos equipos ya se sacaron entre sí (no
 // arranca de cero, y no cuenta partidos contra equipos que no clasificaron).
-// Playoff: por ahora sigue siendo manual, los tildados en la columna "PLAYOFF".
-export async function getTablaPosicionesPorTorneo(torneo: 'copaDeOro' | 'copaDePlata' | 'playoff'): Promise<Posicion[]> {
+export async function getTablaPosicionesPorTorneo(torneo: 'copaDeOro' | 'copaDePlata'): Promise<Posicion[]> {
   const [equipos, partidos, sanciones] = await Promise.all([
     getEquipos(),
     getTodosLosPartidos(),
     getSanciones()
   ])
-
-  if (torneo === 'playoff') {
-    const equiposClasificados = equipos.filter(e => e.playoff)
-    return calcularTabla(equiposClasificados, partidos, sanciones)
-  }
 
   const equiposCopaDeOro = await getEquiposCopaDeOro()
   const equiposClasificados = equipos.filter(e =>
@@ -505,10 +504,35 @@ export async function getTablaPosicionesPorTorneo(torneo: 'copaDeOro' | 'copaDeP
   // misma instancia (ambos lados del partido deben estar en el grupo)
   const idsClasificados = new Set(equiposClasificados.map(e => e.id))
   const partidosDelGrupo = partidos.filter(p =>
+    p.fecha <= ULTIMA_FECHA_COPA &&
     idsClasificados.has(p.equipoLocal) && idsClasificados.has(p.equipoVisitante)
   )
 
   return calcularTabla(equiposClasificados, partidosDelGrupo, sanciones)
+}
+
+// Llaves de Playoff (los 8 de Copa de Oro) y Playout (los de Copa de Plata),
+// sembradas con la tabla final de cada Copa. Los cruces se completan solos a
+// medida que se cargan los resultados en la hoja "Partidos" (fechas posteriores
+// a la última de Copa): el partido se reconoce por los dos equipos que lo juegan.
+export async function getLlaves(): Promise<{ playoff: Llave; playout: Llave }> {
+  const [copaDeOro, copaDePlata, partidos] = await Promise.all([
+    getTablaPosicionesPorTorneo('copaDeOro'),
+    getTablaPosicionesPorTorneo('copaDePlata'),
+    getTodosLosPartidos()
+  ])
+  const partidosLlaves = partidos.filter(p => p.fecha > ULTIMA_FECHA_COPA)
+
+  return {
+    playoff: armarLlave('playoff', 'Playoff', 'Los 8 de la Copa de Oro', copaDeOro, partidosLlaves),
+    playout: armarLlave(
+      'playout',
+      'Playout',
+      copaDePlata.length < 8 ? 'Los de la Copa de Plata. El 1° pasa directo a semis' : 'Los de la Copa de Plata',
+      copaDePlata,
+      partidosLlaves
+    )
+  }
 }
 
 export async function getEquipoBySlug(slug: string): Promise<Equipo | null> {

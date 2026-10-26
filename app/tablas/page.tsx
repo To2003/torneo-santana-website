@@ -2,21 +2,22 @@ import { TablasTabs } from '@/components/tablas/tablas-tabs'
 import {
   getTablaPosicionesPorGrupo,
   getTablaPosicionesPorTorneo,
-  getHabilitacionTorneos
+  getHabilitacionTorneos,
+  getLlaves
 } from '@/lib/google-sheets'
 
 export const metadata = {
   title: 'Tablas | Torneo Santana',
-  description: 'Tablas de zonas, Copa de Oro/Plata y Playoff del Torneo Santana de voley.'
+  description: 'Tablas de zonas, Copa de Oro/Plata y llaves de Playoff/Playout del Torneo Santana de voley.'
 }
 
 export default async function TablasPage() {
-  const [zona1, zona2, copaDeOro, copaDePlata, playoff, habilitacion] = await Promise.all([
+  const [zona1, zona2, copaDeOro, copaDePlata, llaves, habilitacion] = await Promise.all([
     getTablaPosicionesPorGrupo('1'),
     getTablaPosicionesPorGrupo('2'),
     getTablaPosicionesPorTorneo('copaDeOro'),
     getTablaPosicionesPorTorneo('copaDePlata'),
-    getTablaPosicionesPorTorneo('playoff'),
+    getLlaves(),
     getHabilitacionTorneos()
   ])
 
@@ -27,7 +28,7 @@ export default async function TablasPage() {
           <h1 className="text-4xl font-black uppercase tracking-tight text-white md:text-5xl">
             Tablas <span className="text-torneo-accent">del Torneo</span>
           </h1>
-          <p className="mt-4 text-lg text-white/70">Zonas, Copa de Oro/Plata y Playoff</p>
+          <p className="mt-4 text-lg text-white/70">Zonas, Copa de Oro/Plata, Playoff y Playout</p>
         </div>
       </section>
 
@@ -38,7 +39,7 @@ export default async function TablasPage() {
             zona2={zona2}
             copaDeOro={copaDeOro}
             copaDePlata={copaDePlata}
-            playoff={playoff}
+            llaves={llaves}
             habilitacion={habilitacion}
           />
         </div>

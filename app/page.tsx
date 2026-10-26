@@ -4,11 +4,13 @@ import { UltimosMVPs } from '@/components/home/ultimos-mvps'
 import { SancionesCard } from '@/components/home/sanciones-card'
 import { InfoTorneo } from '@/components/home/info-torneo'
 import { InstagramCarousel } from '@/components/home/instagram-carousel'
+import type { Llave } from '@/lib/types'
 import {
   getConfiguracion,
   getTablaPosicionesPorGrupo,
   getTablaPosicionesPorTorneo,
   getHabilitacionTorneos,
+  getLlaves,
   getUltimosMVPs,
   getEquipos,
   getInstagramPosts,
@@ -33,13 +35,13 @@ const configRespaldo = {
 }
 
 export default async function HomePage() {
-  const [configSheet, posicionesZona1, posicionesZona2, copaDeOro, copaDePlata, playoff, habilitacion, ultimosMVPs, equipos, instagramPosts, sanciones] = await Promise.all([
+  const [configSheet, posicionesZona1, posicionesZona2, copaDeOro, copaDePlata, llaves, habilitacion, ultimosMVPs, equipos, instagramPosts, sanciones] = await Promise.all([
     getConfiguracion(),
     getTablaPosicionesPorGrupo('1'),
     getTablaPosicionesPorGrupo('2'),
     getTablaPosicionesPorTorneo('copaDeOro'),
     getTablaPosicionesPorTorneo('copaDePlata'),
-    getTablaPosicionesPorTorneo('playoff'),
+    getLlaves(),
     getHabilitacionTorneos(),
     getUltimosMVPs(),
     getEquipos(),
@@ -48,8 +50,8 @@ export default async function HomePage() {
   ])
 
   // Torneo que se juega actualmente: el último que esté habilitado
-  const tablasActuales: { titulo: string; tablas: TablaTorneo[] } = habilitacion.playoff
-    ? { titulo: 'Disputando actualmente', tablas: [{ titulo: 'Playoff', posiciones: playoff }] }
+  const tablasActuales: { titulo: string; tablas: TablaTorneo[]; llaves?: Llave[] } = habilitacion.playoff
+    ? { titulo: 'Disputando actualmente', tablas: [], llaves: [llaves.playoff, llaves.playout] }
     : habilitacion.copaDeOro
       ? { titulo: 'Disputando actualmente', tablas: [{ titulo: 'Copa de Oro', posiciones: copaDeOro, variante: 'oro' }, { titulo: 'Copa de Plata', posiciones: copaDePlata, variante: 'plata' }] }
       : { titulo: 'Disputando actualmente', tablas: [{ titulo: 'Zona 1', posiciones: posicionesZona1, corte: { posicion: 4, etiqueta: 'Los 4 primeros de cada zona pasan a Copa de Oro' } }, { titulo: 'Zona 2', posiciones: posicionesZona2, corte: { posicion: 4, etiqueta: 'Los 4 primeros de cada zona pasan a Copa de Oro' } }] }
@@ -79,7 +81,7 @@ export default async function HomePage() {
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Tabla de Posiciones - 2 columnas en desktop */}
             <div className="min-w-0 lg:col-span-2">
-              <TablaPosiciones titulo={tablasActuales.titulo} tablas={tablasActuales.tablas} />
+              <TablaPosiciones titulo={tablasActuales.titulo} tablas={tablasActuales.tablas} llaves={tablasActuales.llaves} />
             </div>
 
             {/* Sidebar - Ultimos MVPs y Sanciones */}

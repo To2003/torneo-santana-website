@@ -115,3 +115,36 @@ export interface ItemCarrito {
   color?: string
   cantidad: number
 }
+
+// ---- Llaves de Playoff (Copa de Oro) y Playout (Copa de Plata) ----
+
+export interface ParticipanteCruce {
+  equipo?: Equipo // undefined mientras no se sepa quién juega
+  semilla?: number // puesto con el que terminó la Copa
+  libre: boolean // no hay rival: el otro lado pasa directo
+  origen: string // de dónde sale este lado, ej. "Ganador de 1° vs 8°"
+  sets?: number
+}
+
+export interface CruceLlave {
+  id: string
+  titulo: string // "1° vs 8°", "Semifinal", "Final", "5° puesto"...
+  local: ParticipanteCruce
+  visitante: ParticipanteCruce
+  partido?: Partido // el partido cargado en la hoja "Partidos", si ya existe
+  ganadorId?: string
+}
+
+export interface RondaLlave {
+  nombre: string
+  cruces: CruceLlave[]
+}
+
+export interface Llave {
+  id: 'playoff' | 'playout'
+  titulo: string
+  descripcion: string
+  rondas: RondaLlave[] // camino al título: cuartos, semis, final
+  puestos: RondaLlave[] // los que pierden siguen jugando por el mejor puesto posible
+  clasificacion: { puesto: number; equipo: Equipo }[]
+}

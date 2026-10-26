@@ -1,5 +1,6 @@
 import { TablaSimple, type VarianteTabla } from '@/components/shared/tabla-simple'
-import type { Posicion } from '@/lib/types'
+import { LlaveView } from '@/components/llaves/llave-view'
+import type { Llave, Posicion } from '@/lib/types'
 
 export interface TablaTorneo {
   titulo: string
@@ -11,10 +12,11 @@ export interface TablaTorneo {
 interface TablaPosicionesProps {
   titulo: string
   tablas: TablaTorneo[]
+  llaves?: Llave[]
   className?: string
 }
 
-export function TablaPosiciones({ titulo, tablas, className }: TablaPosicionesProps) {
+export function TablaPosiciones({ titulo, tablas, llaves = [], className }: TablaPosicionesProps) {
   return (
     <div className={className}>
       <h2 className="mb-4 flex items-center gap-2.5 text-xl font-bold text-white drop-shadow-sm">
@@ -28,6 +30,7 @@ export function TablaPosiciones({ titulo, tablas, className }: TablaPosicionesPr
         {tablas.map((tabla) => (
           <TablaSimple key={tabla.titulo} titulo={tabla.titulo} posiciones={tabla.posiciones} corte={tabla.corte} variante={tabla.variante} />
         ))}
+        {llaves.map((llave) => <LlaveView key={llave.id} llave={llave} />)}
       </div>
     </div>
   )

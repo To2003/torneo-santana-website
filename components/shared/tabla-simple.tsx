@@ -51,22 +51,33 @@ const COLUMNAS: { sigla: string; nombre: string; campo: 'pj' | 'pg' | 'pp' | 'g2
 // Columna de puntos fija en mobile, pegada a Equipo, con sombra para marcar dónde scrollea el resto
 const PTS_FIJO = 'max-md:sticky max-md:left-52 max-md:z-10 max-md:shadow-[6px_0_6px_-6px_rgba(13,35,64,0.35)]'
 
-export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimpleProps) {
-  const sancionados = posiciones.filter(p => p.puntosDescontados > 0)
+// Barra azul con el título; en las copas suma medalla, título metálico y franja
+export function EncabezadoTabla({ titulo, detalle, variante }: { titulo: string; detalle?: string; variante?: VarianteTabla }) {
   const estilo = variante ? VARIANTES[variante] : null
-
   return (
-    <div className="overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5">
+    <>
       <div className="flex items-center justify-between gap-4 bg-[#0d2340] px-5 py-3">
         <h2 className={cn('flex items-center gap-2 text-lg font-bold', estilo?.titulo ?? 'text-white')}>
           {estilo && <Medal className="h-5 w-5" aria-hidden="true" />}
           {titulo}
         </h2>
-        {posiciones.length > 0 && (
-          <span className="text-sm text-white/60">{posiciones.length} equipos</span>
-        )}
+        {detalle && <span className="text-right text-sm text-white/60">{detalle}</span>}
       </div>
       {estilo && <div aria-hidden="true" className={cn('h-1.5', estilo.franja)} />}
+    </>
+  )
+}
+
+export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimpleProps) {
+  const sancionados = posiciones.filter(p => p.puntosDescontados > 0)
+
+  return (
+    <div className="overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5">
+      <EncabezadoTabla
+        titulo={titulo}
+        detalle={posiciones.length > 0 ? `${posiciones.length} equipos` : undefined}
+        variante={variante}
+      />
 
       {posiciones.length === 0 ? (
         <div className="p-8 text-center text-sm text-slate-500">
