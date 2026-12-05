@@ -2,7 +2,7 @@ import { cache } from 'react'
 import { createPublicClient } from './supabase/server'
 import { publicUrl } from './supabase/storage'
 import { armarLlave } from './llaves'
-import type { Equipo, Llave, Partido, PestanaTablas, Posicion, TablaGrupo } from './types'
+import type { Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, TablaGrupo } from './types'
 
 // Capa de datos del sitio público: lee de Supabase.
 //
@@ -157,6 +157,39 @@ const getEquiposPorId = cache(async (): Promise<Map<string, Equipo>> => {
   )
 })
 
+// Inscripciones de los torneos visibles del grupo
+const getInscripcionesDelGrupo = cache(async (): Promise<{ torneo_id: number; equipo_id: number; zona: string }[]> => {
+  const { visibles } = await getGrupoVisible()
+  if (visibles.length === 0) return []
+  return sinError(
+    await db().from('inscripciones').select('torneo_id, equipo_id, zona').in('torneo_id', visibles.map(t => t.id)),
+    'las inscripciones'
+  )
+})
+
+// Equipos que juegan en el grupo visible (inscriptos en alguno de sus torneos),
+// por id, que es el orden en que se cargaron
+export async function getEquipos(): Promise<Equipo[]> {
+  const [porId, inscripciones] = await Promise.all([getEquiposPorId(), getInscripcionesDelGrupo()])
+  const inscriptos = new Set(inscripciones.map(i => String(i.equipo_id)))
+  return [...porId.values()].filter(e => inscriptos.has(e.id))
+}
+
+export async function getEquipoBySlug(slug: string): Promise<Equipo | null> {
+  const equipos = await getEquipos()
+  return equipos.find(e => e.slug === slug) ?? null
+}
+
+// El torneo que representa al equipo en su página: el visible de mayor orden
+// donde esté inscripto (hoy su copa). No se usa `activo`: con la temporada
+// terminada ningún torneo lo está.
+async function getTorneoDelEquipo(equipoId: string): Promise<TorneoFila | null> {
+  const [{ visibles }, inscripciones] = await Promise.all([getGrupoVisible(), getInscripcionesDelGrupo()])
+  const torneosDelEquipo = new Set(inscripciones.filter(i => String(i.equipo_id) === equipoId).map(i => i.torneo_id))
+  const candidatos = visibles.filter(t => torneosDelEquipo.has(t.id))
+  return candidatos.sort((a, b) => b.orden - a.orden)[0] ?? null
+}
+
 // --- Partidos ---------------------------------------------------------------
 
 interface PartidoFila {
@@ -166,16 +199,21 @@ interface PartidoFila {
   visitante_id: number | null
   sets_local: number | null
   sets_visit: number | null
+  orden: number | null
+  link_video: string | null
   mvp: { nombre: string } | null
   fechas: { numero: number; fase: string; torneo_id: number }
 }
 
 const COLUMNAS_PARTIDO =
-  'id, horario, local_id, visitante_id, sets_local, sets_visit, mvp:jugadores(nombre), fechas!inner(numero, fase, torneo_id)'
+  'id, horario, local_id, visitante_id, sets_local, sets_visit, orden, link_video, mvp:jugadores(nombre), fechas!inner(numero, fase, torneo_id)'
 
-// "14:00:00" -> "14:00"
+// Partido con el torneo y la fase de su fecha, para filtrar sin volver a consultar
+type PartidoDelGrupo = Partido & { torneoId: number; fase: string }
+
+// "14:00:00" -> "14:00 hs", como se escribía en el Sheet y muestra el sitio hoy
 function formatearHorario(horario: string | null): string {
-  return horario ? horario.slice(0, 5) : ''
+  return horario ? `${horario.slice(0, 5)} hs` : ''
 }
 
 // Partido de la base con la forma que esperan los componentes. Los libres
@@ -199,25 +237,62 @@ function aPartido(fila: PartidoFila): Partido | null {
   }
 }
 
-// Partidos de playoff de los torneos dados, ya sin los libres
-async function getPartidosPlayoff(torneoIds: number[]): Promise<(Partido & { torneoId: number })[]> {
-  if (torneoIds.length === 0) return []
+// Todas las filas de partidos de los torneos visibles del grupo (todas las
+// fases, libres incluidos), por número de fecha y orden dentro de la fecha.
+// Ordenar partidos por fecha es solo presentación: no toca posiciones.
+const getFilasPartidosDelGrupo = cache(async (): Promise<PartidoFila[]> => {
+  const { visibles } = await getGrupoVisible()
+  if (visibles.length === 0) return []
 
   const filas = sinError<PartidoFila[]>(
     await db()
       .from('partidos')
       .select(COLUMNAS_PARTIDO)
-      .eq('fechas.fase', 'playoff')
-      .in('fechas.torneo_id', torneoIds)
-      .order('fecha_id')
-      .order('orden'),
-    'los partidos de playoff'
+      .in('fechas.torneo_id', visibles.map(t => t.id)),
+    'los partidos'
   )
+  return filas.sort((a, b) => a.fechas.numero - b.fechas.numero || (a.orden ?? 0) - (b.orden ?? 0) || a.id - b.id)
+})
 
-  return filas.flatMap(f => {
+// Los partidos de verdad (sin libres) con la forma de los componentes
+const getPartidosDelGrupo = cache(async (): Promise<PartidoDelGrupo[]> => {
+  return (await getFilasPartidosDelGrupo()).flatMap(f => {
     const partido = aPartido(f)
-    return partido ? [{ ...partido, torneoId: f.fechas.torneo_id }] : []
+    return partido ? [{ ...partido, torneoId: f.fechas.torneo_id, fase: f.fechas.fase }] : []
   })
+})
+
+// El equipo que queda libre en una fecha (fila con visitante_id = null). Si en
+// la misma fecha queda libre uno en cada copa, se muestra el primero, como hoy.
+export async function getEquipoLibre(numeroFecha: number, equipos: Equipo[]): Promise<Equipo | null> {
+  const libre = (await getFilasPartidosDelGrupo()).find(f => f.fechas.numero === numeroFecha && f.visitante_id === null)
+  return libre ? equipos.find(e => e.id === String(libre.local_id)) ?? null : null
+}
+
+// Video de la fecha: una transmisión por fecha, no por partido. Se toma el
+// primer link cargado en los partidos de esa fecha.
+export async function getLinkVideoFecha(numeroFecha: number): Promise<string | undefined> {
+  const conLink = (await getFilasPartidosDelGrupo()).find(f => f.fechas.numero === numeroFecha && f.link_video?.trim())
+  return conLink?.link_video?.trim()
+}
+
+export async function getTodosLosPartidos(): Promise<Partido[]> {
+  return getPartidosDelGrupo()
+}
+
+export async function getPartidosEquipo(equipoId: string): Promise<Partido[]> {
+  const partidos = await getPartidosDelGrupo()
+  return partidos.filter(p => p.equipoLocal === equipoId || p.equipoVisitante === equipoId)
+}
+
+// MVPs de la última fecha que tenga al menos uno cargado, con el nombre completo
+// del jugador
+export async function getUltimosMVPs(): Promise<Partido[]> {
+  const conMvp = (await getPartidosDelGrupo()).filter(p => p.jugado && p.mvp)
+  if (conMvp.length === 0) return []
+
+  const ultimaFecha = Math.max(...conMvp.map(p => p.fecha))
+  return conMvp.filter(p => p.fecha === ultimaFecha)
 }
 
 // --- Posiciones ---------------------------------------------------------------
@@ -309,11 +384,12 @@ export const getPestanasTablas = cache(async (): Promise<PestanaTablas[]> => {
   const iniciales = visibles.filter(esFaseInicial)
   const copas = visibles.filter(t => !esFaseInicial(t))
 
-  const [tablasIniciales, tablasCopas, partidosPlayoff] = await Promise.all([
+  const [tablasIniciales, tablasCopas, partidos] = await Promise.all([
     getTablasDeTorneos(iniciales, todos),
     getTablasDeTorneos(copas, todos),
-    getPartidosPlayoff(copas.map(c => c.id)),
+    getPartidosDelGrupo(),
   ])
+  const partidosPlayoff = partidos.filter(p => p.fase === 'playoff')
 
   // Una llave por cada copa con algún resultado de playoff cargado
   const copasConPlayoff = copas.filter(c => partidosPlayoff.some(p => p.torneoId === c.id && p.jugado))
@@ -337,3 +413,61 @@ export const getPestanasTablas = cache(async (): Promise<PestanaTablas[]> => {
     ...llaves.map((llave, i) => ({ id: `llave-${copasConPlayoff[i].id}`, titulo: llave.titulo, enJuego: true, llave })),
   ]
 })
+
+// --- Página de equipo ---------------------------------------------------------
+// El encabezado y el plantel salen del mismo torneo: el visible de mayor orden
+// donde el equipo esté inscripto (ver getTorneoDelEquipo).
+
+// Números del encabezado: la fila del equipo en v_posiciones de su torneo (con
+// arrastre y sanciones ya aplicados). No se suman puntos entre fases.
+export async function getResumenEquipo(equipoId: string): Promise<ResumenEquipo | null> {
+  const torneo = await getTorneoDelEquipo(equipoId)
+  if (!torneo) return null
+
+  const fila = sinError<Pick<PosicionFila, 'pj' | 'pg' | 'pp' | 'pts'> | null>(
+    await db()
+      .from('v_posiciones')
+      .select('pj, pg, pp, pts')
+      .eq('torneo_id', torneo.id)
+      .eq('equipo_id', Number(equipoId))
+      .maybeSingle(),
+    'la posición del equipo'
+  )
+  return fila ? { torneo: torneo.nombre, pj: fila.pj, pg: fila.pg, pp: fila.pp, pts: fila.pts } : null
+}
+
+interface PlantelFila {
+  jugador_id: number
+  jugador: { nombre: string; apodo: string | null }
+}
+
+// Lista de buena fe del equipo en su torneo, con los MVPs y sanciones de cada
+// jugador (de v_jugadores), en el orden en que se cargó
+export async function getPlantelConEstadisticas(equipo: Equipo): Promise<JugadorConEstadisticas[]> {
+  const torneo = await getTorneoDelEquipo(equipo.id)
+  if (!torneo) return []
+
+  const plantel = sinError<PlantelFila[]>(
+    await db()
+      .from('plantel')
+      .select('jugador_id, jugador:jugadores(nombre, apodo)')
+      .eq('torneo_id', torneo.id)
+      .eq('equipo_id', Number(equipo.id))
+      .order('id'),
+    'el plantel'
+  )
+  if (plantel.length === 0) return []
+
+  const contadores = sinError<{ id: number; mvps: number; sanciones: number }[]>(
+    await db().from('v_jugadores').select('id, mvps, sanciones').in('id', plantel.map(p => p.jugador_id)),
+    'v_jugadores'
+  )
+  const porJugador = new Map(contadores.map(c => [c.id, c]))
+
+  return plantel.map(p => ({
+    nombre: p.jugador.nombre,
+    apodo: p.jugador.apodo ?? undefined,
+    mvps: porJugador.get(p.jugador_id)?.mvps ?? 0,
+    sanciones: porJugador.get(p.jugador_id)?.sanciones ?? 0,
+  }))
+}

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Instagram, MessageCircle, Users, Calendar, Star, AlertTriangle } from 'lucide-react'
-import { getEquipoBySlug, getEquipos, getPartidosEquipo, getPlantelConEstadisticas } from '@/lib/datos'
+import { getEquipoBySlug, getEquipos, getPartidosEquipo, getPlantelConEstadisticas, getResumenEquipo } from '@/lib/datos'
 import { TeamAvatar } from '@/components/shared/team-avatar'
 import type { Metadata } from 'next'
 
@@ -27,25 +27,14 @@ export default async function EquipoDetallePage({ params }: Props) {
 
   if (!equipo) notFound()
 
-  const partidos = await getPartidosEquipo(equipo.id)
+  const [partidos, resumen, plantel] = await Promise.all([
+    getPartidosEquipo(equipo.id),
+    getResumenEquipo(equipo.id),
+    getPlantelConEstadisticas(equipo)
+  ])
   const partidosJugados = partidos.filter(p => p.jugado)
   const proximosPartidos = partidos.filter(p => !p.jugado)
-
-  let ganados = 0, perdidos = 0, g2 = 0, p3 = 0
-  partidosJugados.forEach(p => {
-    const esLocal = p.equipoLocal === equipo.id
-    const misSets = esLocal ? (p.setsLocal || 0) : (p.setsVisitante || 0)
-    const susSets = esLocal ? (p.setsVisitante || 0) : (p.setsLocal || 0)
-    if (misSets > susSets) {
-      ganados++; if (susSets === 0) g2++;
-    } else if (susSets > misSets) {
-      perdidos++; if (misSets === 1) p3++;
-    }
-  })
-
-  const puntosTotales = (ganados * 4) + (g2 * 2) + (perdidos * 1) + (p3 * 1)
   const getEquipoById = (id: string) => equipos.find(e => e.id === id)
-  const plantel = await getPlantelConEstadisticas(equipo)
 
   return (
     <div className="min-h-screen">
@@ -66,12 +55,18 @@ export default async function EquipoDetallePage({ params }: Props) {
             />
             <div className="text-center md:text-left">
               <h1 className="text-4xl font-black uppercase tracking-tight text-white md:text-5xl">{equipo.nombre}</h1>
-              <div className="mt-4 flex flex-wrap justify-center gap-4 md:justify-start">
-                <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{partidosJugados.length}</span><span className="text-xs text-white/80">Partidos</span></div>
-                <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{ganados}</span><span className="text-xs text-white/80">Ganados</span></div>
-                <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{perdidos}</span><span className="text-xs text-white/80">Perdidos</span></div>
-                <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{puntosTotales}</span><span className="text-xs text-white/80">Puntos</span></div>
-              </div>
+              {/* Los números son la fila del equipo en la tabla de un torneo (no la temporada entera): por eso va el nombre del torneo arriba */}
+              {resumen && (
+                <>
+                  <p className="mt-3 text-sm font-semibold uppercase tracking-wider text-white/80">{resumen.torneo}</p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-4 md:justify-start">
+                    <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{resumen.pj}</span><span className="text-xs text-white/80">Partidos</span></div>
+                    <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{resumen.pg}</span><span className="text-xs text-white/80">Ganados</span></div>
+                    <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{resumen.pp}</span><span className="text-xs text-white/80">Perdidos</span></div>
+                    <div className="rounded-lg bg-white/20 px-4 py-2"><span className="block text-2xl font-bold text-white">{resumen.pts}</span><span className="text-xs text-white/80">Puntos</span></div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

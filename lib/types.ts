@@ -94,6 +94,15 @@ export interface JugadorConEstadisticas {
   sanciones: number
 }
 
+// Encabezado de la página de un equipo: su fila en la tabla de un torneo
+export interface ResumenEquipo {
+  torneo: string // nombre del torneo del que salen los números
+  pj: number
+  pg: number
+  pp: number
+  pts: number
+}
+
 export interface Producto {
   id: string
   nombre: string
