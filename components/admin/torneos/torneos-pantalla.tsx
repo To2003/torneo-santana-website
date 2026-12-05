@@ -6,7 +6,7 @@ import { Encabezado } from '@/components/admin/shell'
 import { Boton, Campo, Escudo, Esqueleto, Interruptor, InterruptorAccion, Modal, Pill, Tarjeta, Vacio, useAccion } from '@/components/admin/ui'
 import { normalizarInfoBorrado, type InfoBorrado } from '@/lib/admin/borrado'
 import {
-  ajustarAlDia, calcularJornadas, CATEGORIAS, DIAS, fechaCortaConDia, FRECUENCIAS, FRECUENCIA_QUINCENAL,
+  ajustarAlDia, calcularJornadas, CATEGORIAS, DIAS_ISO, fechaCortaConDia, nombreDia, FRECUENCIAS, FRECUENCIA_QUINCENAL,
   FRECUENCIA_SEMANAL, nombreCategoria, sumarDias, type HorarioTorneo, type Jornada,
 } from '@/lib/horarios/esquema'
 import {
@@ -246,7 +246,7 @@ function DiasYHorarios({ torneo, filas, setFilas, guardados, soloLectura }: {
               <div className="row">
                 <Campo etiqueta="Día" style={{ flex: '1 1 120px' }}>
                   <select value={f.dia_semana} onChange={e => cambiar(i, { dia_semana: Number(e.target.value) })}>
-                    {DIAS.map((dia, n) => <option key={dia} value={n}>{dia[0].toUpperCase() + dia.slice(1)}</option>)}
+                    {DIAS_ISO.map(n => <option key={n} value={n}>{nombreDia(n)[0].toUpperCase() + nombreDia(n).slice(1)}</option>)}
                   </select>
                 </Campo>
                 <Campo etiqueta="Hora" style={{ flex: '0 1 100px' }}><input value={f.hora} inputMode="numeric" placeholder="13:30" onChange={e => cambiar(i, { hora: e.target.value })} /></Campo>
@@ -259,7 +259,7 @@ function DiasYHorarios({ torneo, filas, setFilas, guardados, soloLectura }: {
                   </select>
                 </Campo>
                 {f.frecuencia === FRECUENCIA_QUINCENAL && (
-                  <Campo etiqueta={`A partir del ${DIAS[f.dia_semana]}`} style={{ flex: '1 1 160px' }}>
+                  <Campo etiqueta={`A partir del ${nombreDia(f.dia_semana)}`} style={{ flex: '1 1 160px' }}>
                     <input type="date" value={f.desde_el ?? ''} onChange={e => cambiar(i, { desde_el: e.target.value || null })} />
                   </Campo>
                 )}
@@ -267,7 +267,7 @@ function DiasYHorarios({ torneo, filas, setFilas, guardados, soloLectura }: {
               </div>
               {ajuste && !ajuste.cae && (
                 <div className="warnbox" style={{ marginBottom: 0 }}>
-                  El {fechaCortaConDia(f.desde_el!)} no es {DIAS[f.dia_semana]}.{' '}
+                  El {fechaCortaConDia(f.desde_el!)} no es {nombreDia(f.dia_semana)}.{' '}
                   <button type="button" className="enlace" onClick={() => cambiar(i, { desde_el: ajuste.sugerida })}>Usar el {fechaCortaConDia(ajuste.sugerida)}</button>
                 </div>
               )}
@@ -322,7 +322,7 @@ function ZonaPeligro({ torneo, torneos, soloLectura, onBorrado }: { torneo: Torn
 }
 
 // Ejemplo para la vista previa (sin sesión no se puede leer info_borrado_torneo)
-const INFO_EJEMPLO = { fechas: 14, partidos_jugados: 50, inscripciones: 16, sanciones: 1, palmares: 0, cargos: 0, pagos: 0 }
+const INFO_EJEMPLO = [{ fechas: 14, partidos_jugados: 50, inscripciones: 16, sanciones: 1, campeones: 0, cuotas: 0, pagos: 0, torneos_que_heredan: 'Copa de Oro 2026, Copa de Plata 2026' }]
 
 function BorrarTorneo({ torneo, torneos, soloLectura, onCerrar, onBorrado }: {
   torneo: TorneoAdmin; torneos: TorneoAdmin[]; soloLectura?: boolean; onCerrar: () => void; onBorrado: () => void
@@ -337,7 +337,11 @@ function BorrarTorneo({ torneo, torneos, soloLectura, onCerrar, onBorrado }: {
     const pedir = soloLectura
       ? new Promise<{ ok: true; data: unknown }>(ok => setTimeout(() => ok({ ok: true, data: INFO_EJEMPLO }), 600))
       : infoBorradoTorneo(torneo.id).catch(() => ({ ok: false as const, error: 'No se pudo conectar con el servidor.' }))
-    pedir.then(r => { if (vivo) setInfo(r.ok ? normalizarInfoBorrado(r.data) : { error: r.error }) })
+    pedir.then(r => {
+      if (!vivo) return
+      const info = r.ok ? normalizarInfoBorrado(r.data) : null
+      setInfo(r.ok ? (info ?? { error: 'la base no devolvió datos (¿sesión de administrador?).' }) : { error: r.error })
+    })
     return () => { vivo = false }
   }, [torneo.id, soloLectura])
 

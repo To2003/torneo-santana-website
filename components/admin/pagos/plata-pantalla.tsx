@@ -438,7 +438,8 @@ function Gastos(ctx: Ctx) {
       const ruta = `gastos/${crypto.randomUUID()}.${extensionDe(blob.type || archivo.type)}`
       const { error } = await createClient().storage.from('comprobantes').upload(ruta, blob, { contentType: blob.type || archivo.type })
       setSubiendo(false)
-      if (error) return toast('No se pudo subir el comprobante del gasto. Podés cargarlo sin archivo.', 'mal')
+      // Hoy la base no deja al admin subir al bucket "comprobantes" (ver docs/pedidos-sql.md)
+      if (error) return toast('No se pudo subir el comprobante del gasto (falta un permiso en la base, ver con Toto). Cargalo sin archivo.', 'mal')
       comprobante = `comprobantes/${ruta}`
     }
     ctx.correr('gasto', () => crearGasto({ torneoId: g.torneoId, fecha: g.fecha, categoria: g.categoria, descripcion: g.descripcion, monto: numero(g.monto), comprobante }),

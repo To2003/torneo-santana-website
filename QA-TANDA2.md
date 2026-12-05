@@ -7,16 +7,12 @@ Capturas antes/después en `docs/visual/redisenio/`.
 
 ## Antes de empezar
 
-- El archivo `13-ajustes-sitio.sql` no estaba en el repo: lo que agregó lo
-  relevé leyendo la API y está en `docs/esquema-etapa2.md`. Hay **dos supuestos**
-  que conviene confirmar mirando el SQL (están juntos en `lib/horarios/esquema.ts`):
-  - `horarios_torneo.dia_semana`: **0 = domingo … 6 = sábado**.
-  - `horarios_torneo.frecuencia`: **`'semanal'`** y **`'quincenal'`**.
-  Si el SQL usa otra cosa (por ejemplo 1–7, o `'semana_por_medio'`), es un
-  cambio de una línea. El panel avisa solo si su cálculo no coincide con el
-  de `jornadas_entre` (ver T5).
-- `info_borrado_torneo` devuelve algo que no pude leer con la clave anon: el
-  panel lo muestra de forma genérica (cada número con su nombre).
+- Los supuestos sobre el SQL 13 ya están confirmados con `12-etapa2.sql` y
+  `13-ajustes-sitio.sql` (guardados en `docs/sql/`): `dia_semana` es ISO
+  (1 = lunes … 7 = domingo) y se corrigió; `frecuencia` 'semanal'/'quincenal'
+  estaba bien. Detalle en `docs/esquema-etapa2.md` → "Confirmado con los SQL".
+- Falta un permiso en Storage para que el panel suba comprobantes de gastos:
+  SQL en `docs/pedidos-sql.md`. Hasta entonces, los gastos se cargan sin archivo.
 
 ## T1 · El panel nunca se queda congelado
 
@@ -48,6 +44,20 @@ Capturas antes/después en `docs/visual/redisenio/`.
 3. "Borrar para siempre" está apagado hasta escribir el nombre exacto.
 4. Con un torneo que tenga pagos: sale el mensaje de la base y el botón
    **Ocultar del sitio**.
+
+## Página del capitán (corregida contra el SQL 12) **[SIN PROBAR con un link real]**
+
+1. Abrí el link de un equipo con cuotas → "Qué se debe" con cada cuota
+   (concepto · período, torneo, vencimiento, lo que falta pagar) y el saldo
+   arriba = suma de lo que falta.
+2. Si el equipo ya pagó algo → nueva sección "Pagos registrados" (fecha,
+   método, monto, período).
+3. Subí un comprobante con monto 0 → "Revisá el monto…"; con un equipo sin
+   deuda → "Tu equipo no tiene deuda…".
+- Forma de cada función: `cargos_por_token`, `pagos_por_token`,
+  `comprobantes_por_token`, `datos_pago_por_token`. El nombre del equipo sale
+  de `cuenta_por_token` (ninguna de las otras lo trae).
+- Vista previa con filas de ejemplo de la forma exacta: `/equipo/vista-previa`.
 
 ## T3 · Sponsors como tarjeta
 
@@ -88,8 +98,9 @@ Capturas antes/después en `docs/visual/redisenio/`.
 2. Abajo tendrías que ver: sáb 9/1, dom 17/1, sáb 23/1, dom 31/1, sáb 6/2, dom 14/2.
 3. Poné una fecha que no cae en ese día (jueves 7/1 para un sábado) → aviso
    "El jue 7/1 no es sábado. Usar el sáb 9/1".
-4. **Guardá y volvé a abrir el torneo** → si aparece "La base calcula otros
-   días…", el supuesto de `dia_semana`/`frecuencia` está mal: avisame.
+4. **Guardá y volvé a abrir el torneo** → los días tienen que seguir iguales
+   y no tiene que aparecer "La base calcula otros días…" (el panel compara su
+   cálculo con `jornadas_entre`). Probá también un horario de **domingo**.
 5. Fixture → Generar uno nuevo → cada fecha trae su **Día** sugerido por
    `fechas_sugeridas`; se puede cambiar.
 6. Portada → con horarios cargados, el cartel "Próximas jornadas" del hero con

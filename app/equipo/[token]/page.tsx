@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { createAnonSinCache } from '@/lib/supabase/server'
 import { publicUrl } from '@/lib/supabase/storage'
-import { normalizarComprobantes, normalizarCuenta, normalizarDatosPago } from '@/lib/plata/esquema'
+import { armarCuenta, normalizarCargos, normalizarComprobantes, normalizarDatosPago, normalizarPagos } from '@/lib/plata/esquema'
 import { CuentaEquipo } from '@/components/capitan/cuenta-equipo'
 import { tokenConFormatoValido } from '@/lib/plata/token'
 
@@ -18,22 +18,30 @@ export default async function CuentaEquipoPage({ params }: { params: Promise<{ t
   if (errorToken) throw new Error('No se pudo verificar el link')
   if (valido !== true) notFound()
 
-  const [cuentaRes, comprobantesRes, datosRes] = await Promise.all([
-    sb.rpc('cuenta_por_token', { p_token: token }),
+  // Las funciones del link del capitán (12-etapa2.sql), con sus formas exactas.
+  // cuenta_por_token (de un SQL anterior: equipo, torneo, cargado, pagado,
+  // saldo) se usa solo para el nombre del equipo: ninguna de las otras lo trae.
+  const [cargosRes, pagosRes, comprobantesRes, datosRes, nombreRes] = await Promise.all([
+    sb.rpc('cargos_por_token', { p_token: token }),
+    sb.rpc('pagos_por_token', { p_token: token }),
     sb.rpc('comprobantes_por_token', { p_token: token }),
     sb.rpc('datos_pago_por_token', { p_token: token }),
+    sb.rpc('cuenta_por_token', { p_token: token }),
   ])
-  if (cuentaRes.error || comprobantesRes.error || datosRes.error) {
-    console.error('[capitán] no se pudo leer la cuenta:', cuentaRes.error?.message, comprobantesRes.error?.message, datosRes.error?.message)
+  const error = cargosRes.error || pagosRes.error || comprobantesRes.error || datosRes.error
+  if (error) {
+    console.error('[capitán] no se pudo leer la cuenta:', error.message)
     throw new Error('No se pudo leer la cuenta del equipo')
   }
 
-  const cuenta = normalizarCuenta(cuentaRes.data)
+  const filaNombre = (Array.isArray(nombreRes.data) ? nombreRes.data[0] : null) as { equipo?: string; torneo?: string } | null
+  const cargos = normalizarCargos(cargosRes.data)
+  const cuenta = armarCuenta(cargos, normalizarPagos(pagosRes.data), filaNombre?.equipo ?? undefined, filaNombre?.torneo ?? cargos[0]?.torneo)
 
-  // Escudo y color del equipo (tabla pública)
+  // Escudo y color del equipo (tabla pública), por el nombre
   let escudo: { color: string | null; logo: string | null } = { color: null, logo: null }
-  if (cuenta.equipoId !== undefined) {
-    const { data } = await sb.from('equipos').select('color, escudo_url').eq('id', cuenta.equipoId).maybeSingle()
+  if (cuenta.equipo) {
+    const { data } = await sb.from('equipos').select('color, escudo_url').eq('nombre', cuenta.equipo).maybeSingle()
     if (data) escudo = { color: data.color, logo: data.escudo_url ? publicUrl(data.escudo_url) : null }
   }
 

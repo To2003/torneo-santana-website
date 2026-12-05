@@ -383,7 +383,8 @@ export async function getPantallaPlata(sb: SupabaseClient): Promise<PantallaPlat
     getEquiposAdmin(sb),
     sb.from('v_deuda_equipos').select('equipo_id, equipo, cargado, pagado, saldo, comprobantes_pendientes').order('equipo'),
     sb.from('comprobantes').select('id, equipo_id, creado_en, monto, metodo, nota, estado, revisado_en, archivo_path, fecha_pago, motivo_rechazo').order('creado_en', { ascending: false }).limit(300),
-    sb.from('cargos').select('id, equipo_id, torneo_id, creado_en, monto, concepto_id, periodo, vence_el').order('creado_en'),
+    // Las cuotas anuladas no cuentan (todas las funciones de 12-etapa2.sql filtran "not anulado")
+    sb.from('cargos').select('id, equipo_id, torneo_id, creado_en, monto, concepto_id, periodo, vence_el').eq('anulado', false).order('creado_en'),
     sb.from('pagos').select('id, creado_en, fecha, monto, metodo, nota, cargo_id, referencia').order('creado_en', { ascending: false }),
     sb.from('conceptos').select('id, nombre, activo, monto_sugerido').order('nombre'),
     sb.from('gastos').select('id, torneo_id, fecha, monto, categoria, descripcion, comprobante_url').order('fecha', { ascending: false }),

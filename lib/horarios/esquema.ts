@@ -1,15 +1,22 @@
-// Días y horarios por torneo (SQL 13: tabla horarios_torneo).
+// Días y horarios por torneo (13-ajustes-sitio.sql: tabla horarios_torneo).
 //
-// SUPUESTOS (el SQL no está en el repo y la tabla vino vacía, así que no se
-// pudo leer cómo se cargan). Si la base usa otra convención, se cambia acá y
-// en ningún otro lado:
-//  - dia_semana: 0 = domingo … 6 = sábado (como extract(dow) de Postgres)
-//  - frecuencia: 'semanal' (todas las semanas) y 'quincenal' (semana por medio)
-// El panel compara su cálculo con el de jornadas_entre() y avisa si no
-// coinciden: eso delataría que alguno de los dos supuestos está mal.
+// Según el SQL:
+//  - dia_semana es ISO: 1 = lunes … 6 = sábado, 7 = domingo (check 1–7; la
+//    base exige que desde_el caiga en ese día con extract(isodow)).
+//  - frecuencia: 'semanal' (todas las semanas) o 'quincenal' (semana por
+//    medio, contando desde desde_el, que es obligatorio en ese caso).
+//  - hora: texto "HH:MM".
+// El panel igual compara su cálculo con el de jornadas_entre() y avisa si no
+// coinciden.
 
+// Nombres por día de JavaScript (getUTCDay: 0 = domingo), solo para mostrar fechas
 export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const
 export const DIAS_CORTOS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'] as const
+
+// Los valores de dia_semana de la base (ISO), en orden de lunes a domingo
+export const DIAS_ISO = [1, 2, 3, 4, 5, 6, 7] as const
+export const isoDeJs = (dia: number) => (dia === 0 ? 7 : dia)
+export const nombreDia = (diaIso: number) => DIAS[diaIso % 7] ?? ''
 
 export const FRECUENCIA_SEMANAL = 'semanal'
 export const FRECUENCIA_QUINCENAL = 'quincenal'
@@ -57,8 +64,9 @@ const DIA_MS = 86400000
 const aFecha = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`)
 const aIso = (d: Date) => d.toISOString().slice(0, 10)
 
+// Día de la semana ISO (1 = lunes … 7 = domingo), como extract(isodow)
 export function diaDeLaSemana(iso: string): number {
-  return aFecha(iso).getUTCDay()
+  return isoDeJs(aFecha(iso).getUTCDay())
 }
 
 export function sumarDias(iso: string, dias: number): string {
@@ -70,7 +78,7 @@ export function sumarDias(iso: string, dias: number): string {
 export function ajustarAlDia(iso: string, dia: number): { cae: boolean; sugerida: string } {
   const actual = diaDeLaSemana(iso)
   if (actual === dia) return { cae: true, sugerida: iso }
-  const adelante = (dia - actual + 7) % 7
+  const adelante = (((dia - actual) % 7) + 7) % 7
   const atras = 7 - adelante
   return { cae: false, sugerida: sumarDias(iso, adelante <= atras ? adelante : -atras) }
 }

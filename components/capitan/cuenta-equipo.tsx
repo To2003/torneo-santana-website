@@ -98,9 +98,24 @@ export function CuentaEquipo({ token, cuenta, comprobantes, datosPago, escudo }:
           <div className="card">
             {cuenta.cargos.map((c, i) => (
               <div key={c.id ?? i} className="rowi">
-                <span className="tx"><span className="t1">{c.detalle}</span>{c.vence && <span className="t2">Vence {fechaCorta(c.vence)}</span>}</span>
+                <span className="tx">
+                  <span className="t1">{c.detalle}</span>
+                  <span className="t2">{[c.torneo, c.vence ? `vence ${fechaCorta(c.vence)}` : null, c.pagado > 0 && c.pendiente > 0 ? `pagaste ${pesos(c.pagado)}` : null].filter(Boolean).join(' · ')}</span>
+                </span>
                 <span className={`pill ${c.pendiente > 0 ? 'due' : 'on'}`}>{c.pendiente > 0 ? 'PENDIENTE' : 'PAGADA'}</span>
-                <span className="mt">{pesos(c.monto)}</span>
+                <span className="mt">{pesos(c.pendiente > 0 ? c.pendiente : c.monto)}</span>
+              </div>
+            ))}
+          </div>
+        </>}
+
+        {cuenta.pagos.length > 0 && <>
+          <h2>Pagos registrados</h2>
+          <div className="card">
+            {cuenta.pagos.map((p, i) => (
+              <div key={i} className="rowi">
+                <span className="tx"><span className="t1">{p.periodo ?? 'Pago'}</span><span className="t2">{[fechaCorta(p.fecha), p.metodo].filter(Boolean).join(' · ')}</span></span>
+                <span className="mt">{pesos(p.monto)}</span>
               </div>
             ))}
           </div>

@@ -1,6 +1,6 @@
-// Todo lo que el panel y la página del capitán ASUMEN sobre la parte de plata
-// del esquema (12-etapa2.sql no estaba en el repo: ver docs/esquema-etapa2.md).
-// Si algún valor no coincide con la base, se corrige acá y en ningún otro lado.
+// La parte de plata del esquema, según 12-etapa2.sql (comprobantes, cargos,
+// pagos, funciones del link del capitán). Lo que el panel y la página del
+// capitán necesitan saber de esas tablas está acá y en ningún otro lado.
 
 // Métodos de pago. Mercado Pago queda en el esquema para más adelante, pero no
 // se ofrece (SPEC-NOCHE: "sin Mercado Pago").
@@ -10,22 +10,19 @@ export const METODOS = [
 ] as const
 export type Metodo = (typeof METODOS)[number]['valor']
 
+// comprobantes.metodo y pagos.metodo: check ('transferencia','mercado_pago','efectivo','otro')
+const ETIQUETA_METODO: Record<string, string> = {
+  transferencia: 'Transferencia', efectivo: 'Efectivo', mercado_pago: 'Mercado Pago', otro: 'Otro',
+}
 export function etiquetaMetodo(valor: string | null | undefined): string {
   if (!valor) return '—'
-  const v = valor.toLowerCase().replace(/[\s_-]/g, '')
-  if (v.includes('transf')) return 'Transferencia'
-  if (v.includes('efect') || v.includes('cash')) return 'Efectivo'
-  if (v.includes('mercado') || v === 'mp') return 'Mercado Pago'
-  return valor
+  return ETIQUETA_METODO[valor] ?? valor
 }
 
-// Estado de un comprobante, tolerante a cómo esté escrito en la base
+// comprobantes.estado: check ('pendiente','aprobado','rechazado')
 export type EstadoComprobante = 'pendiente' | 'aprobado' | 'rechazado'
 export function estadoComprobante(valor: string | null | undefined): EstadoComprobante {
-  const v = (valor ?? '').toLowerCase()
-  if (v.startsWith('aprob') || v === 'ok' || v === 'aceptado') return 'aprobado'
-  if (v.startsWith('rechaz')) return 'rechazado'
-  return 'pendiente'
+  return valor === 'aprobado' || valor === 'rechazado' ? valor : 'pendiente'
 }
 export const ETIQUETA_ESTADO: Record<EstadoComprobante, string> = {
   pendiente: 'En revisión',
@@ -34,14 +31,17 @@ export const ETIQUETA_ESTADO: Record<EstadoComprobante, string> = {
 }
 
 // Bucket privado de comprobantes. La ruta que se sube es "<token>/<uuid>.<ext>"
-// (sin el nombre del bucket adelante, como la describe SPEC-NOCHE F5). Al leer
-// se acepta también con "comprobantes/" adelante, por las dudas.
+// (sin el nombre del bucket adelante): registrar_comprobante exige que
+// p_archivo empiece con "<token>/" y la política de Storage, que la carpeta
+// sea un token válido. Al leer se acepta también con "comprobantes/" adelante.
 export const BUCKET_COMPROBANTES = 'comprobantes'
 export function rutaDentroDelBucket(path: string): string {
   return path.replace(/^comprobantes\//, '')
 }
 
-// config_privada: clave donde se guardan los datos para pagar
+// config_privada: clave donde se guardan los datos para pagar. El jsonb que
+// cargó 12-etapa2.sql tiene: alias, cbu, titular, efectivo_donde,
+// efectivo_cuando, mercado_pago_link (no se usa: sin Mercado Pago) y whatsapp.
 export const CLAVE_DATOS_PAGO = 'datos_pago'
 export interface DatosPago {
   alias?: string
@@ -52,111 +52,102 @@ export interface DatosPago {
   whatsapp?: string
 }
 
-// --- Normalización de lo que devuelven las funciones del capitán --------------
+// --- Lo que devuelven las funciones del link del capitán (12-etapa2.sql) ------
 
-type Fila = Record<string, unknown>
-
-const primero = (f: Fila, claves: string[]): unknown => {
-  for (const k of claves) if (f[k] !== undefined && f[k] !== null && f[k] !== '') return f[k]
-  return undefined
-}
-const num = (v: unknown): number | undefined => {
-  if (v === undefined || v === null || v === '') return undefined
-  const n = Number(v)
-  return Number.isFinite(n) ? n : undefined
+const num = (v: unknown): number => {
+  const n = Number(v ?? 0)
+  return Number.isFinite(n) ? n : 0
 }
 const txt = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v))
 
+// cargos_por_token(p_token): cargo_id, torneo, concepto, periodo, monto,
+// vence_el, pagado, saldo (numeric llega como número o texto)
+export interface FilaCargoToken {
+  cargo_id: number; torneo: string | null; concepto: string | null; periodo: string | null
+  monto: number | string; vence_el: string | null; pagado: number | string; saldo: number | string
+}
 export interface CargoCapitan {
-  id?: number
-  detalle: string // "Fecha 9", "Inscripción"…
+  id: number
+  torneo?: string
+  detalle: string // "Cuota por fecha · Fecha 9"
   vence?: string
   monto: number
-  pendiente: number // lo que falta pagar de este cargo
+  pagado: number
+  pendiente: number // saldo de este cargo
+}
+export function normalizarCargos(filas: unknown): CargoCapitan[] {
+  if (!Array.isArray(filas)) return []
+  return (filas as FilaCargoToken[]).map(f => ({
+    id: num(f.cargo_id),
+    torneo: txt(f.torneo),
+    detalle: [txt(f.concepto), txt(f.periodo)].filter(Boolean).join(' · ') || 'Cuota',
+    vence: txt(f.vence_el),
+    monto: num(f.monto),
+    pagado: num(f.pagado),
+    pendiente: num(f.saldo),
+  }))
+}
+
+// pagos_por_token(p_token): fecha, metodo, monto, periodo
+export interface FilaPagoToken { fecha: string | null; metodo: string | null; monto: number | string; periodo: string | null }
+export interface PagoCapitan { fecha?: string; metodo: string; monto: number; periodo?: string }
+export function normalizarPagos(filas: unknown): PagoCapitan[] {
+  if (!Array.isArray(filas)) return []
+  return (filas as FilaPagoToken[]).map(f => ({ fecha: txt(f.fecha), metodo: etiquetaMetodo(f.metodo), monto: num(f.monto), periodo: txt(f.periodo) }))
 }
 
 export interface CuentaCapitan {
   equipo?: string
-  equipoId?: number
   torneo?: string
-  saldo: number // lo que se debe hoy (positivo = debe)
-  pagado?: number
-  cargos: CargoCapitan[] // vacío si la función devuelve solo un resumen
+  saldo: number // lo que se debe hoy: suma de los saldos de las cuotas
+  pagado: number
+  cargos: CargoCapitan[]
+  pagos: PagoCapitan[]
 }
-
-// cuenta_por_token devuelve filas. Se aceptan dos formas:
-//  - resumen (como v_cuenta_equipos): cargado, pagado, saldo
-//  - un renglón por cargo: periodo/concepto, monto, pagado/saldo
-export function normalizarCuenta(filas: unknown): CuentaCapitan {
-  const lista: Fila[] = Array.isArray(filas) ? (filas as Fila[]) : filas && typeof filas === 'object' ? [filas as Fila] : []
-  const cuenta: CuentaCapitan = { saldo: 0, cargos: [] }
-  if (lista.length === 0) return cuenta
-
-  const f0 = lista[0]
-  cuenta.equipo = txt(primero(f0, ['equipo', 'equipo_nombre', 'nombre_equipo']))
-  cuenta.equipoId = num(primero(f0, ['equipo_id']))
-  cuenta.torneo = txt(primero(f0, ['torneo', 'torneo_nombre']))
-
-  const esPorCargo = lista.some(f => primero(f, ['cargo_id', 'periodo', 'concepto', 'concepto_nombre']) !== undefined)
-  if (esPorCargo) {
-    let pagadoTotal = 0
-    for (const f of lista) {
-      const monto = num(primero(f, ['monto', 'importe', 'cargado'])) ?? 0
-      const pagado = num(primero(f, ['pagado', 'monto_pagado'])) ?? 0
-      const pendiente = num(primero(f, ['saldo', 'pendiente', 'debe'])) ?? Math.max(0, monto - pagado)
-      pagadoTotal += pagado
-      cuenta.cargos.push({
-        id: num(primero(f, ['cargo_id', 'id'])),
-        detalle: [txt(primero(f, ['concepto', 'concepto_nombre'])), txt(primero(f, ['periodo']))].filter(Boolean).join(' · ') || 'Cargo',
-        vence: txt(primero(f, ['vence_el', 'vence', 'vencimiento'])),
-        monto,
-        pendiente,
-      })
-    }
-    cuenta.saldo = cuenta.cargos.reduce((a, c) => a + c.pendiente, 0)
-    cuenta.pagado = pagadoTotal
-    return cuenta
+export function armarCuenta(cargos: CargoCapitan[], pagos: PagoCapitan[], equipo?: string, torneo?: string): CuentaCapitan {
+  return {
+    equipo, torneo, cargos, pagos,
+    saldo: cargos.reduce((a, c) => a + Math.max(0, c.pendiente), 0),
+    pagado: cargos.reduce((a, c) => a + c.pagado, 0),
   }
-
-  // Resumen: una fila por torneo (o una sola)
-  cuenta.saldo = lista.reduce((a, f) => a + (num(primero(f, ['saldo', 'deuda'])) ?? 0), 0)
-  const pagados = lista.map(f => num(primero(f, ['pagado'])))
-  cuenta.pagado = pagados.some(p => p !== undefined) ? pagados.reduce<number>((a, p) => a + (p ?? 0), 0) : undefined
-  return cuenta
 }
 
+// comprobantes_por_token(p_token): id, monto, metodo, fecha_pago, estado,
+// motivo_rechazo, creado_en (los 30 más nuevos)
+export interface FilaComprobanteToken {
+  id: number; monto: number | string; metodo: string; fecha_pago: string | null
+  estado: string; motivo_rechazo: string | null; creado_en: string
+}
 export interface ComprobanteCapitan {
-  id?: number
+  id: number
   fecha?: string
   monto: number
   metodo: string
   estado: EstadoComprobante
   motivo?: string
 }
-
 export function normalizarComprobantes(filas: unknown): ComprobanteCapitan[] {
   if (!Array.isArray(filas)) return []
-  return (filas as Fila[]).map(f => ({
-    id: num(primero(f, ['id', 'comprobante_id'])),
-    fecha: txt(primero(f, ['fecha_pago', 'fecha', 'creado_en'])),
-    monto: num(primero(f, ['monto', 'importe'])) ?? 0,
-    metodo: etiquetaMetodo(txt(primero(f, ['metodo']))),
-    estado: estadoComprobante(txt(primero(f, ['estado']))),
-    motivo: txt(primero(f, ['motivo_rechazo', 'motivo'])),
+  return (filas as FilaComprobanteToken[]).map(f => ({
+    id: num(f.id),
+    fecha: txt(f.fecha_pago) ?? txt(f.creado_en),
+    monto: num(f.monto),
+    metodo: etiquetaMetodo(f.metodo),
+    estado: estadoComprobante(f.estado),
+    motivo: txt(f.motivo_rechazo),
   }))
 }
 
+// datos_pago_por_token(p_token): el jsonb de config_privada.datos_pago (o null)
 export function normalizarDatosPago(valor: unknown): DatosPago {
-  const f: Fila = valor && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Fila) : {}
-  // Si la función devuelve { datos_pago: {...} } o { datos: {...} }, se entra
-  const base: Fila = (f.datos_pago && typeof f.datos_pago === 'object' ? f.datos_pago : f.datos && typeof f.datos === 'object' ? f.datos : f) as Fila
+  const f = valor && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Record<string, unknown>) : {}
   return {
-    alias: txt(primero(base, ['alias'])),
-    cbu: txt(primero(base, ['cbu', 'cvu'])),
-    titular: txt(primero(base, ['titular', 'nombre_titular'])),
-    efectivo_donde: txt(primero(base, ['efectivo_donde', 'donde', 'lugar'])),
-    efectivo_cuando: txt(primero(base, ['efectivo_cuando', 'cuando', 'horario'])),
-    whatsapp: txt(primero(base, ['whatsapp', 'telefono'])),
+    alias: txt(f.alias),
+    cbu: txt(f.cbu),
+    titular: txt(f.titular),
+    efectivo_donde: txt(f.efectivo_donde),
+    efectivo_cuando: txt(f.efectivo_cuando),
+    whatsapp: txt(f.whatsapp),
   }
 }
 

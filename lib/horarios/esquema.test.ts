@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ajustarAlDia, calcularJornadas, diaDeLaSemana, fechasDeFilas, fechaCortaConDia, normalizarHora, type HorarioTorneo } from './esquema'
+import { ajustarAlDia, calcularJornadas, diaDeLaSemana, fechasDeFilas, fechaCortaConDia, nombreDia, normalizarHora, type HorarioTorneo } from './esquema'
 
+// dia_semana es ISO, como en la base: 1 = lunes … 6 = sábado, 7 = domingo
+const LUN = 1
 const SAB = 6
-const DOM = 0
+const DOM = 7
 
 describe('fechas', () => {
   it('sabe qué día cae (9/1/2027 es sábado)', () => {
@@ -11,12 +13,25 @@ describe('fechas', () => {
     expect(fechaCortaConDia('2027-01-09')).toBe('sáb 9/1')
   })
 
+  it('domingo es 7 y lunes es 1 (extract(isodow)); no hay día 0', () => {
+    expect(diaDeLaSemana('2027-01-17')).toBe(DOM)
+    expect(diaDeLaSemana('2027-01-11')).toBe(LUN)
+    expect(nombreDia(DOM)).toBe('domingo')
+    expect(nombreDia(LUN)).toBe('lunes')
+    expect(nombreDia(SAB)).toBe('sábado')
+  })
+
   it('si la fecha no cae en el día, sugiere la más cercana', () => {
     expect(ajustarAlDia('2027-01-09', SAB)).toEqual({ cae: true, sugerida: '2027-01-09' })
     // jueves 7/1 → el sábado 9/1 está a 2 días; el anterior, a 5
     expect(ajustarAlDia('2027-01-07', SAB)).toEqual({ cae: false, sugerida: '2027-01-09' })
     // lunes 11/1 → el domingo 10/1 está a 1 día
     expect(ajustarAlDia('2027-01-11', DOM)).toEqual({ cae: false, sugerida: '2027-01-10' })
+    // sábado 16/1 → el domingo 17/1 está a 1 día (para adelante)
+    expect(ajustarAlDia('2027-01-16', DOM)).toEqual({ cae: false, sugerida: '2027-01-17' })
+    expect(ajustarAlDia('2027-01-17', DOM)).toEqual({ cae: true, sugerida: '2027-01-17' })
+    // domingo 17/1 → el lunes 18/1
+    expect(ajustarAlDia('2027-01-17', LUN)).toEqual({ cae: false, sugerida: '2027-01-18' })
   })
 
   it('normaliza la hora', () => {
@@ -58,6 +73,11 @@ describe('calcularJornadas (ejemplo del Verano 2027 del manual)', () => {
       { dia: '2027-01-10', hora: '14:00', lugar: 'Tigre' },
       { dia: '2027-01-17', hora: '14:00', lugar: 'Tigre' },
     ])
+  })
+
+  it('domingo todas las semanas (dia_semana 7), desde un sábado', () => {
+    expect(calcularJornadas([{ dia_semana: DOM, hora: '10:00', lugar: null, frecuencia: 'semanal', desde_el: null }], '2027-01-02', 2).map(j => j.dia))
+      .toEqual(['2027-01-03', '2027-01-10'])
   })
 
   it('dos horarios iguales no duplican la jornada', () => {

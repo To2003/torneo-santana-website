@@ -9,6 +9,16 @@ import { tokenConFormatoValido } from '@/lib/plata/token'
 // funciones de la base (RPC), que validan el token y los límites (por ejemplo,
 // 5 comprobantes pendientes como máximo).
 
+// Los mensajes que levanta registrar_comprobante (12-etapa2.sql), en criollo
+const MENSAJES: Record<string, string> = {
+  'link inválido': 'Este link ya no es válido. Pedile uno nuevo a la organización.',
+  'monto inválido': 'Revisá el monto: tiene que ser mayor que cero.',
+  'método inválido': 'Elegí cómo pagaste.',
+  'archivo inválido': 'No se pudo asociar el archivo. Probá subirlo de nuevo.',
+  'ya hay 5 comprobantes esperando revisión': 'Ya tenés 5 comprobantes esperando revisión. Esperá a que la organización los revise.',
+  'el equipo no tiene deuda': 'Tu equipo no tiene deuda: no hace falta subir un comprobante.',
+}
+
 export async function registrarComprobante(entrada: {
   token: string
   archivo: string // ruta dentro del bucket: "<token>/<uuid>.<ext>"
@@ -34,7 +44,7 @@ export async function registrarComprobante(entrada: {
   // Sin el token en los logs
   if (error) {
     console.error('[capitán] registrar_comprobante falló:', error.code, error.message)
-    return { ok: false, error: traducirError(error) }
+    return { ok: false, error: MENSAJES[error.message] ?? traducirError(error) }
   }
   return { ok: true }
 }

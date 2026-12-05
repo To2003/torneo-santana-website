@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ejecutar, ErrorParaUsuario, sinError, type Resultado } from '@/lib/admin/servidor'
-import { CATEGORIAS, DIAS, diaDeLaSemana, FRECUENCIAS, FRECUENCIA_QUINCENAL, normalizarHora, type HorarioTorneo, type Jornada } from '@/lib/horarios/esquema'
+import { CATEGORIAS, diaDeLaSemana, nombreDia, FRECUENCIAS, FRECUENCIA_QUINCENAL, normalizarHora, type HorarioTorneo, type Jornada } from '@/lib/horarios/esquema'
 
 // --- Torneos ------------------------------------------------------------------------
 
@@ -63,13 +63,13 @@ export async function editarTorneo(id: number, d: DatosTorneo, horarios?: Horari
 function validarHorarios(horarios: HorarioTorneo[]) {
   return horarios.map((h, i) => {
     const n = `Horario ${i + 1}`
-    if (!Number.isInteger(h.dia_semana) || h.dia_semana < 0 || h.dia_semana > 6) throw new ErrorParaUsuario(`${n}: elegí el día.`)
+    if (!Number.isInteger(h.dia_semana) || h.dia_semana < 1 || h.dia_semana > 7) throw new ErrorParaUsuario(`${n}: elegí el día.`)
     const hora = normalizarHora(h.hora)
     if (!hora) throw new ErrorParaUsuario(`${n}: la hora tiene que ser como 13:30.`)
     if (!FRECUENCIAS.some(f => f.valor === h.frecuencia)) throw new ErrorParaUsuario(`${n}: elegí cada cuánto se juega.`)
     if (h.frecuencia === FRECUENCIA_QUINCENAL) {
       if (!h.desde_el) throw new ErrorParaUsuario(`${n}: si es semana por medio, poné a partir de qué fecha.`)
-      if (diaDeLaSemana(h.desde_el) !== h.dia_semana) throw new ErrorParaUsuario(`${n}: la fecha de arranque tiene que ser un ${DIAS[h.dia_semana]}.`)
+      if (diaDeLaSemana(h.desde_el) !== h.dia_semana) throw new ErrorParaUsuario(`${n}: la fecha de arranque tiene que ser un ${nombreDia(h.dia_semana)}.`)
     }
     return { dia_semana: h.dia_semana, hora, lugar: h.lugar?.trim() || null, frecuencia: h.frecuencia, desde_el: h.desde_el || null, hasta_el: h.hasta_el || null, nota: h.nota?.trim() || null }
   })

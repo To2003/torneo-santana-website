@@ -4,16 +4,38 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 terminada (T1–T8 + rediseño "Transmisión"). Rama `etapa-2` pusheada.
-Nada mergeado ni desplegado a producción.
+Tanda 2 terminada y corregida contra los SQL reales (12 y 13). Rama `etapa-2`
+pusheada. Nada mergeado ni desplegado a producción.
 
 ## Próximo paso
-Toto: QA-TANDA2.md de arriba hacia abajo; primero confirmar en el SQL 13 los
-dos supuestos de `horarios_torneo` (dia_semana 0 = domingo; frecuencia
-'semanal' / 'quincenal'). Chris: MANUAL-ADMIN.md (nuevas secciones: días y
-horarios del Verano, Playoffs, textos del sitio, borrar torneo).
+Toto: QA-TANDA2.md; correr el SQL de `docs/pedidos-sql.md` (permiso para que
+el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
 
 ## Hecho
+- Corrección contra los SQL reales (Toto pasó `12-etapa2.sql` y
+  `13-ajustes-sitio.sql`; copiados a `docs/sql/`). Qué cambió:
+  1. `horarios_torneo.dia_semana` es **ISO (1 = lunes … 7 = domingo)**, no
+     0–6 como se había supuesto: `lib/horarios/esquema.ts` (DIAS_ISO,
+     nombreDia, diaDeLaSemana en ISO), selector del formulario, validación
+     del servidor (1–7) y tests (11, con casos de domingo = 7 y lunes = 1).
+     `frecuencia` 'semanal'/'quincenal' estaba bien.
+  2. `info_borrado_torneo`: una fila con `fechas, partidos_jugados,
+     inscripciones, sanciones, campeones, cuotas, pagos, torneos_que_heredan`
+     (texto con comas o null). Normalizador reescrito con esa forma; sin
+     filas (no admin pleno) avisa en vez de mostrar vacío.
+  3. Página del capitán: usaba `cuenta_por_token` adivinando la forma. Ahora
+     `cargos_por_token` (cuotas y saldo), `pagos_por_token` (nueva sección
+     "Pagos registrados"), `comprobantes_por_token` y `datos_pago_por_token`
+     con sus columnas exactas (9 tests). `cuenta_por_token` (de un SQL
+     anterior; por la API: equipo, torneo, cargado, pagado, saldo) queda solo
+     para el nombre del equipo, que ninguna otra trae. Vista previa con filas
+     de la forma exacta pasadas por los mismos normalizadores.
+  4. Otros: `comprobantes.estado` y `metodo` exactos según los check;
+     `cargos.anulado` ahora se filtra en el panel (las funciones lo hacen);
+     mensajes de `registrar_comprobante` en criollo; el admin no tiene
+     permiso de Storage para subir comprobantes de gastos → SQL propuesto en
+     `docs/pedidos-sql.md` (pendiente, no bloquea: se carga sin archivo).
+     Todo anotado en `docs/esquema-etapa2.md` → "Confirmado con los SQL".
 - Rediseño "Transmisión" ✔ (commiteado por partes): tokens únicos en
   `app/globals.css` (`--tv-*`; equivalencias en Decisiones), Barlow Condensed
   800/900 + Inter con next/font (`lib/fuentes.ts`), hoja `styles/transmision.css`,
@@ -315,7 +337,9 @@ horarios del Verano, Playoffs, textos del sitio, borrar torneo).
 ## Bloqueado
 - Nada bloqueante. Tanda 2: todo lo que escribe en la base (T1–T7) quedó sin
   probar contra la base (sin sesión de admin); los supuestos del SQL 13 están
-  en QA-TANDA2.md.
+  en QA-TANDA2.md (ya confirmados con los SQL).
+- Pedido de SQL pendiente: permiso de Storage para comprobantes de gastos
+  (`docs/pedidos-sql.md`).
 - Antes (Etapa 2): Lo que no se pudo probar (todo lo que escribe en la base
   desde el panel, la página del capitán con un token real, subidas a Storage)
   está en QA-MANANA.md marcado [SIN PROBAR]: no tengo sesión de admin ni token.
