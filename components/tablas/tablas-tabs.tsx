@@ -57,7 +57,8 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
         </div>
       </div>
 
-      <div role="tabpanel">
+      {/* key: el panel entra suave al cambiar de pestaña (sin movimiento si se pidió reducirlo) */}
+      <div role="tabpanel" key={activa} className="panel-entrar">
         {pestanaActiva?.tabla && (
           <TablaSimple
             titulo={pestanaActiva.tabla.titulo}

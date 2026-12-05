@@ -621,3 +621,74 @@ export async function getInstagramPosts(): Promise<InstagramPost[]> {
     .filter(f => f.imagen_url)
     .map(f => ({ id: String(f.id), imagen: publicUrl(f.imagen_url!), link: f.link || 'https://instagram.com', texto: f.texto ?? undefined }))
 }
+
+// --- Resumen de la portada ------------------------------------------------------------
+// Próxima fecha, líderes (o campeones si la temporada terminó) y últimos
+// resultados. No calcula posiciones: los líderes son el 1° de cada tabla en
+// juego, tal como viene de v_posiciones.
+
+export interface ResumenPortada {
+  grupo: string | null
+  proxima: { numero: number; partidos: number; hora?: string } | null
+  horario: { dia?: string; desde?: string; lugar?: string }
+  lideres: { titulo: string; equipo: Equipo; pts: number }[]
+  campeones: { torneo: string; equipo: Equipo }[]
+  ultimos: { fecha: number; partidos: { id: string; local: Equipo; visitante: Equipo; sl: number; sv: number }[] } | null
+  cifras: { partidos: number; equipos: number; fechas: number }
+}
+
+export async function getResumenPortada(): Promise<ResumenPortada> {
+  const [{ visibles }, partidos, pestanas, equipos, horario] = await Promise.all([
+    getGrupoVisible(),
+    getPartidosDelGrupo(),
+    getPestanasTablas(),
+    getEquiposPorId(),
+    getConfigValor<ResumenPortada['horario']>('horarios_fecha'),
+  ])
+
+  const pendientes = partidos.filter(p => !p.jugado)
+  const proximaNumero = pendientes.length ? Math.min(...pendientes.map(p => p.fecha)) : null
+  const deLaProxima = pendientes.filter(p => p.fecha === proximaNumero)
+  const horas = deLaProxima.map(p => p.hora).filter(Boolean).sort()
+
+  const jugados = partidos.filter(p => p.jugado)
+  const ultimaFecha = jugados.length ? Math.max(...jugados.map(p => p.fecha)) : null
+
+  const lideres = pestanas
+    .filter(p => p.enJuego && p.tabla && p.tabla.posiciones.length)
+    .map(p => ({ titulo: p.titulo, equipo: p.tabla!.posiciones[0].equipo, pts: p.tabla!.posiciones[0].pts }))
+
+  let campeones: ResumenPortada['campeones'] = []
+  if (visibles.length) {
+    const filas = sinError<{ equipo_id: number; torneo_id: number }[]>(
+      await db().from('palmares').select('equipo_id, torneo_id').eq('puesto', 1).in('torneo_id', visibles.map(t => t.id)),
+      'el palmarés'
+    )
+    campeones = filas
+      .map(f => ({ torneo: visibles.find(t => t.id === f.torneo_id)!, equipo: equipos.get(String(f.equipo_id)) }))
+      .filter((c): c is { torneo: TorneoFila; equipo: Equipo } => !!c.torneo && !!c.equipo)
+      .sort((a, b) => a.torneo.orden - b.torneo.orden)
+      .map(c => ({ torneo: nombreCorto(c.torneo), equipo: c.equipo }))
+  }
+
+  return {
+    grupo: visibles[0]?.grupo ?? null,
+    proxima: proximaNumero === null ? null : { numero: proximaNumero, partidos: deLaProxima.length, hora: horas[0] },
+    horario: horario ?? {},
+    lideres,
+    campeones,
+    ultimos: ultimaFecha === null ? null : {
+      fecha: ultimaFecha,
+      partidos: jugados.filter(p => p.fecha === ultimaFecha).flatMap(p => {
+        const local = equipos.get(p.equipoLocal)
+        const visitante = equipos.get(p.equipoVisitante)
+        return local && visitante ? [{ id: p.id, local, visitante, sl: p.setsLocal ?? 0, sv: p.setsVisitante ?? 0 }] : []
+      }),
+    },
+    cifras: {
+      partidos: jugados.length,
+      equipos: new Set(partidos.flatMap(p => [p.equipoLocal, p.equipoVisitante])).size,
+      fechas: new Set(jugados.map(p => p.fecha)).size,
+    },
+  }
+}

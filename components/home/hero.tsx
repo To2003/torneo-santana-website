@@ -3,9 +3,11 @@ import type { ConfiguracionTorneo } from '@/lib/types'
 
 interface HeroProps {
   config: ConfiguracionTorneo
+  // Grupo de torneos que se muestra ("Temporada 2026", "Verano 2027")
+  temporada?: string | null
 }
 
-export function Hero({ config }: HeroProps) {
+export function Hero({ config, temporada }: HeroProps) {
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-torneo-navy via-torneo-primary to-torneo-primary-dark py-12 md:py-16">
       {/* Volleyball net pattern */}
@@ -29,7 +31,7 @@ export function Hero({ config }: HeroProps) {
           {/* Badge */}
           <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-torneo-accent/20 px-4 py-2">
             <Trophy className="h-4 w-4 text-torneo-accent" />
-            <span className="text-sm font-semibold text-torneo-accent">Temporada 2026</span>
+            <span className="text-sm font-semibold text-torneo-accent">{temporada || 'Temporada 2026'}</span>
           </div>
           
           {/* Title */}
