@@ -5,6 +5,10 @@ import { createClient } from '@supabase/supabase-js'
 // cargado aparece en el sitio en un minuto como mucho.
 export const REVALIDATE_PUBLICO = 60
 
+// Etiqueta de caché de todo lo que lee el sitio público. El panel la invalida
+// después de cada cambio (updateTag) para que se vea al instante.
+export const TAG_DATOS_PUBLICOS = 'datos-publicos'
+
 // Cliente para leer los datos públicos desde Server Components, con la clave
 // anónima. No usa cookies a propósito: leer cookies vuelve dinámica a la página
 // y se pierde la caché. El cliente con sesión (@supabase/ssr) es para el panel
@@ -19,7 +23,7 @@ export function createPublicClient() {
   return createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
-      fetch: (input, init) => fetch(input, { ...init, next: { revalidate: REVALIDATE_PUBLICO } }),
+      fetch: (input, init) => fetch(input, { ...init, next: { revalidate: REVALIDATE_PUBLICO, tags: [TAG_DATOS_PUBLICOS] } }),
     },
   })
 }

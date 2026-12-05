@@ -1,7 +1,6 @@
-import type { Equipo, Partido, ConfiguracionTorneo } from './types'
+import type { ConfiguracionTorneo } from './types'
 
-export const equiposMock: Equipo[] = []
-export const partidosMock: Partido[] = []
+// Textos fijos de la portada. No son de prueba: el sitio siempre los mostró así.
 
 export const configuracionMock: ConfiguracionTorneo = {
   nombre: 'Torneo Santana',

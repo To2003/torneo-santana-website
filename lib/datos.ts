@@ -2,16 +2,20 @@ import { cache } from 'react'
 import { createPublicClient } from './supabase/server'
 import { publicUrl } from './supabase/storage'
 import { armarLlave } from './llaves'
-import type { Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, TablaGrupo } from './types'
+import { configuracionMock } from './mock-data'
+import type { ConfiguracionTorneo, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
 
-// Capa de datos del sitio público: lee de Supabase.
-//
-// Migración en curso (Etapa 1 del SPEC.md): las páginas importan todo desde acá.
-// Lo que todavía no se migró sigue saliendo del Google Sheets a través de este
-// export *. Cada función migrada se declara más abajo con la misma firma, y una
-// declaración local le gana al export * con el mismo nombre, así que tapa a la
-// del Sheets sin que las páginas ni los componentes se enteren.
-export * from './google-sheets'
+// Capa de datos del sitio público: lee de Supabase. Las páginas importan todo
+// desde acá. Única excepción: Instagram y la tienda, que siguen saliendo del
+// Google Sheets hasta que se carguen en la base (ver la sección "Tienda e
+// Instagram" al final y lib/google-sheets.ts).
+export { getInstagramPosts, getProductos } from './google-sheets'
+
+// Textos fijos de la portada (descripción, reglas, ubicación). Nunca salieron
+// del Sheet: eran un valor fijo en lib/mock-data.ts y siguen siéndolo.
+export async function getConfiguracion(): Promise<ConfiguracionTorneo> {
+  return configuracionMock
+}
 
 // --- Infraestructura --------------------------------------------------------
 
@@ -470,4 +474,70 @@ export async function getPlantelConEstadisticas(equipo: Equipo): Promise<Jugador
     mvps: porJugador.get(p.jugador_id)?.mvps ?? 0,
     sanciones: porJugador.get(p.jugador_id)?.sanciones ?? 0,
   }))
+}
+
+// --- Config (interruptores y valores públicos) --------------------------------
+
+// Toda la tabla config de una vez: son pocas filas y varias páginas la usan
+const getConfigPublica = cache(async (): Promise<Map<string, unknown>> => {
+  const filas = sinError<{ clave: string; valor: unknown }[]>(
+    await db().from('config').select('clave, valor'),
+    'la configuración'
+  )
+  return new Map(filas.map(f => [f.clave, f.valor]))
+})
+
+export async function getConfigValor<T>(clave: string): Promise<T | undefined> {
+  return (await getConfigPublica()).get(clave) as T | undefined
+}
+
+// Interruptor de una sección del sitio (config.seccion_*). Si la clave no
+// existe, la sección se muestra.
+export async function seccionVisible(seccion: string): Promise<boolean> {
+  return (await getConfigValor<boolean>(`seccion_${seccion}`)) !== false
+}
+
+// La tienda abierta o cerrada sale de config.seccion_tienda (si falta, abierta)
+export async function getEstadoTienda(): Promise<boolean> {
+  return seccionVisible('tienda')
+}
+
+// --- Sanciones ------------------------------------------------------------------
+
+interface SancionFila {
+  id: number
+  equipo_id: number
+  causa: string | null
+  puntos: number | null
+  fechas_susp: number | null
+  equipo: { nombre: string } | null
+  jugador: { nombre: string } | null
+}
+
+// Sanciones de los torneos visibles del grupo, la más nueva primero. Como hacía
+// el Sheet, se omiten las que no tienen efecto (sin puntos ni fechas).
+export async function getSanciones(): Promise<Sancion[]> {
+  const { visibles } = await getGrupoVisible()
+  if (visibles.length === 0) return []
+
+  const filas = sinError<SancionFila[]>(
+    await db()
+      .from('sanciones')
+      .select('id, equipo_id, causa, puntos, fechas_susp, equipo:equipos(nombre), jugador:jugadores(nombre)')
+      .in('torneo_id', visibles.map(t => t.id))
+      .order('creada_en', { ascending: false }),
+    'las sanciones'
+  )
+
+  return filas
+    .filter(s => (s.puntos ?? 0) > 0 || (s.fechas_susp ?? 0) > 0)
+    .map(s => ({
+      id: String(s.id),
+      equipoNombre: s.equipo?.nombre ?? '',
+      equipoId: String(s.equipo_id),
+      causa: s.causa ?? '',
+      puntos: s.puntos ?? 0,
+      jugador: s.jugador?.nombre,
+      fechasSuspension: s.fechas_susp ?? 0,
+    }))
 }

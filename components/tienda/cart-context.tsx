@@ -24,6 +24,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const guardado = localStorage.getItem(STORAGE_KEY)
+      // Se lee recién al montar para no desincronizar el HTML del servidor (que no tiene localStorage)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza con un sistema externo (localStorage) tras hidratar
       if (guardado) setItems(JSON.parse(guardado))
     } catch {
       // localStorage no disponible o dato corrupto: arrancamos con carrito vacío
