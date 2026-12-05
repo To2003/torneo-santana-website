@@ -4,8 +4,8 @@ import { publicUrl } from './supabase/storage'
 import { armarLlave } from './llaves'
 import { normalizarConfigPlayoff } from './fixture/playoff'
 import type { Jornada } from './horarios/esquema'
-import { configuracionMock } from './mock-data'
-import type { ConfigPopupSponsors, ConfiguracionTorneo, InstagramPost, Producto, Sponsor, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
+import { normalizarTextosSitio, type TextosSitio } from './sitio'
+import type { ConfigPopupSponsors, InstagramPost, Producto, Sponsor, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
 
 // Capa de datos del sitio público: lee de Supabase. Las páginas importan todo
 // desde acá. Única excepción: Instagram y la tienda, que salen del Google
@@ -13,10 +13,11 @@ import type { ConfigPopupSponsors, ConfiguracionTorneo, InstagramPost, Producto,
 // "sheet" (ver la sección "Tienda e Instagram" al final).
 import { getInstagramPosts as instagramDelSheet, getProductos as productosDelSheet } from './google-sheets'
 
-// Textos fijos de la portada (descripción, reglas, ubicación). Nunca salieron
-// del Sheet: eran un valor fijo en lib/mock-data.ts y siguen siéndolo.
-export async function getConfiguracion(): Promise<ConfiguracionTorneo> {
-  return configuracionMock
+// Textos de la portada (temporada, título, descripción, fechas, dirección,
+// mapa, reglas): config.sitio, editable en Ajustes → Textos del sitio. Lo que
+// falte se completa con los textos de antes (lib/sitio.ts), nunca un hueco.
+export async function getTextosSitio(): Promise<TextosSitio> {
+  return normalizarTextosSitio(await getConfigValor<unknown>('sitio'))
 }
 
 // --- Infraestructura --------------------------------------------------------

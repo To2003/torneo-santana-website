@@ -285,3 +285,8 @@
 .adm .lado-prev { display: inline-flex; align-items: center; gap: 6px; min-width: 0 }
 .adm .lado-prev .sem { font-family: var(--f-head); font-weight: 700; color: var(--muted); min-width: 22px }
 .adm .ronda-prev { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line) }
+
+/* Textos del sitio (T7): reglas editables */
+.adm .reglas-ed { margin: 0 0 8px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px }
+.adm .reglas-ed li { display: flex; gap: 6px; align-items: center }
+.adm .reglas-ed li .ctrl { flex: 1 1 auto }

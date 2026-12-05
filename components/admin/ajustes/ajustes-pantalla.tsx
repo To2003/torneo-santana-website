@@ -3,6 +3,7 @@
 import { useOptimistic, useState } from 'react'
 import type { PantallaAjustes, TorneoAdmin } from '@/lib/admin/datos'
 import { Encabezado } from '@/components/admin/shell'
+import { LINK_MAPS_ANTERIOR, normalizarTextosSitio, type TextosSitio } from '@/lib/sitio'
 import { Boton, Campo, InterruptorAccion, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { cambiarRolAdmin, guardarConfig, guardarPuntaje, quitarAdmin, vincularAdmin } from '@/app/admin/(panel)/ajustes/acciones'
 
@@ -41,6 +42,8 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
     <>
       <Encabezado titulo="Ajustes" />
       <div className="wrap">
+        <TextosDelSitio valor={config.sitio} soloLectura={soloLectura} />
+
         <Tarjeta titulo="Secciones del sitio">
           <p className="hint">Prendé y apagá lo que se ve en la página pública sin tocar código. Las llaves de playoff tienen su propia pantalla: Playoffs.</p>
           {SECCIONES.map(([clave, nombre, ayuda]) => (
@@ -144,5 +147,67 @@ function FilaPuntaje({ torneo, onGuardar, guardando }: { torneo: TorneoAdmin; gu
       {campo('pts_g20', 'Ganar 2-0')}{campo('pts_g21', 'Ganar 2-1')}{campo('pts_p12', 'Perder 1-2')}{campo('pts_p02', 'Perder 0-2')}
       <Boton className="fijo" disabled={!cambio} cargando={guardando} onClick={() => onGuardar(p)}>Guardar</Boton>
     </div>
+  )
+}
+
+// --- Textos del sitio (T7): config.sitio ------------------------------------------------
+
+function TextosDelSitio({ valor, soloLectura }: { valor: unknown; soloLectura?: boolean }) {
+  const { correr, ocupado } = useAccion(soloLectura)
+  const inicial = normalizarTextosSitio(valor)
+  // maps_url vino vacío del SQL 13: se sugiere el link que estaba en el código
+  const [t, setT] = useState<TextosSitio>(() => ({ ...inicial, maps_url: inicial.maps_url ?? LINK_MAPS_ANTERIOR }))
+  const [guardado, setGuardado] = useState(false)
+  const set = <K extends keyof TextosSitio>(k: K, v: TextosSitio[K]) => { setT(x => ({ ...x, [k]: v })); setGuardado(false) }
+  const regla = (i: number, v: string) => set('reglas', t.reglas.map((r, j) => (j === i ? v : r)))
+  const mover = (i: number, d: -1 | 1) => {
+    const r = [...t.reglas]
+    ;[r[i], r[i + d]] = [r[i + d], r[i]]
+    set('reglas', r)
+  }
+
+  return (
+    <Tarjeta titulo="Textos del sitio" extra={guardado ? <a className="btn sm" href="/" target="_blank" rel="noopener">Ver en el sitio ↗</a> : undefined}>
+      <p className="hint">Lo que se lee en la portada. Si dejás algo vacío, el sitio muestra el texto de antes.</p>
+      <div className="pila">
+        <div className="row">
+          <Campo etiqueta="Temporada" ayuda="Va arriba del título" style={{ flex: '1 1 160px' }}><input value={t.temporada} onChange={e => set('temporada', e.target.value)} placeholder="Temporada 2027" /></Campo>
+          <Campo etiqueta="Título" style={{ flex: '2 1 240px' }}><input value={t.titulo} onChange={e => set('titulo', e.target.value)} /></Campo>
+        </div>
+        <Campo etiqueta="Descripción"><textarea rows={3} maxLength={600} value={t.descripcion} onChange={e => set('descripcion', e.target.value)} /></Campo>
+        <div className="row">
+          <Campo etiqueta="Empieza el" style={{ flex: '1 1 160px' }}><input type="date" value={t.fecha_inicio ?? ''} onChange={e => set('fecha_inicio', e.target.value || null)} /></Campo>
+          <Campo etiqueta="Termina (texto)" style={{ flex: '1 1 200px' }}><input value={t.fecha_fin_texto} onChange={e => set('fecha_fin_texto', e.target.value)} placeholder="Diciembre a confirmar" /></Campo>
+        </div>
+        <Campo etiqueta="Dirección" ayuda="El mapa de la portada se arma con esta dirección"><input value={t.direccion} onChange={e => set('direccion', e.target.value)} /></Campo>
+        <div className="row">
+          <Campo etiqueta="Link de Google Maps (opcional)" ayuda={t.maps_url === LINK_MAPS_ANTERIOR ? 'Es el link que tenía el sitio. Si lo borrás, “Abrir en Maps” busca la dirección.' : 'Si está vacío, “Abrir en Maps” busca la dirección.'} style={{ flex: '1 1 240px' }}>
+            <input type="url" inputMode="url" value={t.maps_url ?? ''} onChange={e => set('maps_url', e.target.value || null)} placeholder="https://maps.app.goo.gl/…" />
+          </Campo>
+          <Campo etiqueta="Link al reglamento (opcional)" style={{ flex: '1 1 240px' }}>
+            <input type="url" inputMode="url" value={t.reglamento_url ?? ''} onChange={e => set('reglamento_url', e.target.value || null)} placeholder="https://drive.google.com/…" />
+          </Campo>
+        </div>
+        <div>
+          <div className="muted" style={{ fontSize: 12, fontWeight: 500, marginBottom: 6 }}>Reglas (en este orden)</div>
+          <ol className="reglas-ed">
+            {t.reglas.map((r, i) => (
+              <li key={i}>
+                <input className="ctrl" value={r} aria-label={`Regla ${i + 1}`} onChange={e => regla(i, e.target.value)} />
+                <Boton chico aria-label={`Subir la regla ${i + 1}`} disabled={i === 0} onClick={() => mover(i, -1)}>↑</Boton>
+                <Boton chico aria-label={`Bajar la regla ${i + 1}`} disabled={i === t.reglas.length - 1} onClick={() => mover(i, 1)}>↓</Boton>
+                <Boton chico variante="danger" aria-label={`Quitar la regla ${i + 1}`} onClick={() => set('reglas', t.reglas.filter((_, j) => j !== i))}>×</Boton>
+              </li>
+            ))}
+          </ol>
+          <Boton chico onClick={() => set('reglas', [...t.reglas, ''])}>+ Agregar regla</Boton>
+        </div>
+        <div className="row" style={{ alignItems: 'center' }}>
+          <Boton variante="pri" className="fijo" cargando={ocupado('textos')}
+            onClick={() => correr('textos', () => guardarConfig('sitio', t), { ok: 'Textos guardados', alTerminar: () => setGuardado(true) })}>Guardar textos</Boton>
+          {guardado && <a href="/" target="_blank" rel="noopener" className="fijo" style={{ fontWeight: 600 }}>Ver en el sitio ↗</a>}
+        </div>
+      </div>
+    </Tarjeta>
   )
 }

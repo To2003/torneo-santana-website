@@ -8,7 +8,7 @@ import { BannerSponsors, FranjaPresentadoPor } from '@/components/sponsors/spons
 import { ResumenPortada } from '@/components/home/resumen-portada'
 import { Aparecer } from '@/components/shared/movimiento'
 import {
-  getConfiguracion,
+  getTextosSitio,
   getPestanasTablas,
   getUltimosMVPs,
   getEquipos,
@@ -19,26 +19,9 @@ import {
   seccionVisible
 } from '@/lib/datos'
 
-// Datos de respaldo oficiales por si el Sheets falla, viene vacío o está desactualizado
-const configRespaldo = {
-  nombre: 'Torneo Santana',
-  descripcion: 'El torneo de voley mixto mas emocionante de la zona. Competencia amateur los días sábados.',
-  reglas: [
-    'Partido Ganado: 4 puntos',
-    'Bonus por partido ganado en 2 sets (2-0): 2 puntos',
-    'Partido perdido: 1 punto',
-    'Bonus por partido perdido en 3 sets (1-2): 1 punto',
-    'Torneo de voley MIXTO: mínimo 3 mujeres en cancha en todo momento'
-  ],
-  ubicacion: 'Maestro Santana 335, B1642 BQH, Provincia de Buenos Aires',
-  googleMapsUrl: 'https://maps.google.com/?q=Maestro+Santana+310,+B1642+BQH,+Provincia+de+Buenos+Aires',
-  fechaInicio: 'Clausura 2026',
-  fechaFin: 'Diciembre a confirmar'
-}
-
 export default async function HomePage() {
-  const [configSheet, pestanas, ultimosMVPs, equipos, instagramPosts, sanciones, sponsors, verInstagram, verSanciones, resumen] = await Promise.all([
-    getConfiguracion(),
+  const [textos, pestanas, ultimosMVPs, equipos, instagramPosts, sanciones, sponsors, verInstagram, verSanciones, resumen] = await Promise.all([
+    getTextosSitio(),
     getPestanasTablas(),
     getUltimosMVPs(),
     getEquipos(),
@@ -58,24 +41,10 @@ export default async function HomePage() {
     llaves: enJuego.flatMap(p => (p.llave ? [p.llave] : []))
   }
 
-  // LÓGICA DE SEGURIDAD: Si el Sheets viene vacío o sin reglas, inyectamos el respaldo oficial
-  const config = {
-    nombre: configSheet?.nombre || configRespaldo.nombre,
-    descripcion: configSheet?.descripcion || configRespaldo.descripcion,
-    ubicacion: configSheet?.ubicacion || configRespaldo.ubicacion,
-    googleMapsUrl: configSheet?.googleMapsUrl || configRespaldo.googleMapsUrl,
-    fechaInicio: configSheet?.fechaInicio || configRespaldo.fechaInicio,
-    fechaFin: configSheet?.fechaFin || configRespaldo.fechaFin,
-    // Si la lista de reglas del excel está vacía, mete las 6 reglas oficiales automáticamente
-    reglas: configSheet?.reglas && configSheet.reglas.length > 0
-      ? configSheet.reglas
-      : configRespaldo.reglas
-  }
-
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <Hero config={config} temporada={resumen.grupo} />
+      <Hero textos={textos} />
 
       {/* Sponsors VIP: "Presentado por" (no aparece si no hay) */}
       <FranjaPresentadoPor sponsors={sponsors.filter(s => s.nivel === 'vip')} />
@@ -111,7 +80,7 @@ export default async function HomePage() {
       {verInstagram && <Aparecer><InstagramCarousel posts={instagramPosts} /></Aparecer>}
 
       {/* Info del Torneo */}
-      <Aparecer><InfoTorneo config={config} /></Aparecer>
+      <Aparecer><InfoTorneo textos={textos} /></Aparecer>
     </div>
   )
 }

@@ -1,11 +1,12 @@
 'use server'
 
 import { ejecutar, ErrorParaUsuario, sinError, type Resultado } from '@/lib/admin/servidor'
+import { validarTextosSitio, type TextosSitio } from '@/lib/sitio'
 
 // Claves de config que se pueden cambiar desde Ajustes (lista cerrada)
 const CLAVES = new Set([
   'seccion_tienda', 'seccion_instagram', 'seccion_sanciones', 'seccion_playoffs', 'seccion_palmares',
-  'fuente_tienda', 'fuente_instagram', 'horarios_fecha', 'ascensos_descensos',
+  'fuente_tienda', 'fuente_instagram', 'horarios_fecha', 'ascensos_descensos', 'sitio',
 ])
 
 export async function guardarConfig(clave: string, valor: unknown): Promise<Resultado> {
@@ -13,6 +14,12 @@ export async function guardarConfig(clave: string, valor: unknown): Promise<Resu
     if (!CLAVES.has(clave)) throw new ErrorParaUsuario('Ese ajuste no se puede cambiar desde acá.')
     if (clave.startsWith('fuente_') && valor !== 'sheet' && valor !== 'db') throw new ErrorParaUsuario('La fuente tiene que ser "sheet" o "db".')
     if (clave.startsWith('seccion_') && typeof valor !== 'boolean') throw new ErrorParaUsuario('El interruptor tiene que ser prendido o apagado.')
+    if (clave === 'sitio') {
+      const t = valor as TextosSitio
+      const error = validarTextosSitio(t)
+      if (error) throw new ErrorParaUsuario(error)
+      valor = { ...t, reglas: t.reglas.map(r => r.trim()).filter(Boolean), maps_url: t.maps_url?.trim() || null, reglamento_url: t.reglamento_url?.trim() || null }
+    }
     sinError(await sb.from('config').upsert({ clave, valor }, { onConflict: 'clave' }))
     return null
   })
