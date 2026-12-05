@@ -134,13 +134,17 @@ entre dos equipos que quedaron en la misma copa**. Por eso en la copa cada equip
 tiene más partidos jugados que fechas de copa. La columna `torneos.hereda_de`
 dice de qué torneo hereda cada uno, y `v_posiciones` ya lo resuelve.
 
-**La sanción viaja con el arrastre.** El descuento se carga una sola vez, en el
-torneo donde pasó, pero si los puntos de la clasificación pasan a la copa, el
-descuento pasa con ellos. Confirmado por el cliente.
+**La sanción es del equipo y viaja con él.** El descuento se carga una vez, en el
+torneo donde pasó, y se resta en ese torneo y en toda copa que herede de él donde el
+equipo esté inscripto. Es lo que hace el sitio actual: Old Fashion tiene 10 en la
+Zona 1 y 11 en la Copa de Plata (12 menos 1), con asterisco y nota al pie en las dos.
 
-> **Cambio visible respecto del sitio actual.** El sitio de hoy no arrastra la
-> sanción: muestra Old Fashion con 12 en la Copa de Plata. Con esta regla pasa a
-> 11, y es lo correcto. No es un bug a corregir en la nueva versión.
+> **Pendiente con los clientes, no bloquea nada.** El −1 de Old Fashion salió de su
+> partido contra Whisky, que terminó en la Copa de Oro. Si los clientes quieren que
+> un descuento pueda ser "solo de ese partido" y no viaje a una copa donde ese cruce
+> no pasa, habría que atar la sanción a un partido y cambiar la rama de arrastre de
+> `v_posiciones`. Es un cambio chico, pero no hacerlo hasta que lo pidan: la Etapa 1
+> tiene que dar lo mismo que el sitio de hoy.
 
 **Siembra del playoff.** Es la posición en la tabla de la copa, o sea
 `v_posiciones.posicion`. El 1° juega contra el último, el 2° contra el anteúltimo.
@@ -352,7 +356,8 @@ equipos de zonas donde no esté. Contadores de MVPs y sanciones desde `v_jugador
 **Equipos** — alta, edición, subida de escudo al bucket.
 
 **Sanciones** — equipo, jugador opcional, causa, puntos y fechas de suspensión. Los
-puntos se descuentan solos de la tabla; las fechas son informativas.
+puntos se descuentan solos de la tabla; las fechas son informativas. Si la sanción
+resta puntos, avisar en pantalla que el descuento se aplica también en la copa.
 
 **Pagos y gastos** — cuenta corriente por equipo desde `v_cuenta_equipos`, registro
 de pagos con método (Mercado Pago, transferencia o efectivo), gastos e inventario.
