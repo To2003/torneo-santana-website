@@ -4,15 +4,22 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F7 · Mejoras visuales del sitio público.
+F8 · Cierre.
 
 ## Próximo paso
-F7: capturas "antes" en docs/visual/ (portada, tabla, tienda); después, en
-commits separados: jerarquía y espaciado, tablas en el celular, movimiento con
-propósito (con prefers-reduced-motion), detalles de identidad, portada útil
-(próxima fecha desde config.horarios_fecha), metadatos y Open Graph.
+F8: batería final, revisión de seguridad (grep service_role/claves, .env en
+.gitignore, noindex en /admin y /equipo, nada de plata con anon), MANUAL-ADMIN.md,
+QA-MANANA.md, NOTAS final, push y PR en borrador.
 
 ## Hecho
+- F7 ✔ (commits separados, fáciles de revertir): colores repetidos a tokens
+  (verificado píxel por píxel igual); banda de portada con cifras animadas,
+  próxima fecha / campeones, líderes y últimos resultados; aparición suave al
+  scrollear y transición de pestañas (todo apagado con prefers-reduced-motion,
+  y sin JS todo visible); Open Graph con datos reales + theme-color; fila de
+  tabla marcada al tocar; pestañas de /tablas accesibles con teclado. Capturas
+  antes/después en docs/visual/. **No medido:** LCP/CLS con Lighthouse (no corrí
+  Lighthouse); no se agregó ninguna librería.
 - F6 ✔ Sitio: sponsors en tres espacios + pop-up (sin huecos si no hay; clics
   con sponsor_click en segundo plano), estrellas de campeón con globo accesible,
   interruptores de Instagram, Sanciones, Playoffs y Palmarés, tienda e Instagram
@@ -96,6 +103,10 @@ propósito (con prefers-reduced-motion), detalles de identidad, portada útil
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- F7: no usé skills de diseño (preferí no gastar contexto); apliqué los
+  principios de SPEC-NOCHE F7 directamente. No hice transiciones de página con
+  View Transitions: en Next 16 requieren una opción experimental y preferí no
+  arriesgar el sitio público.
 - Estrellas: una por título (SPEC-NOCHE manda sobre el "×2" del SPEC). Dentro de
   un link (tablas, tarjetas) no se enfocan solas para no anidar interactivos.
 - El pop-up de sponsor es una tarjeta flotante abajo (sin fondo que tape): así
