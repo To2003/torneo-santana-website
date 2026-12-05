@@ -3,7 +3,7 @@ import { createPublicClient } from './supabase/server'
 import { publicUrl } from './supabase/storage'
 import { armarLlave } from './llaves'
 import { normalizarConfigPlayoff } from './fixture/playoff'
-import type { Jornada } from './horarios/esquema'
+import { fechaCortaConDia, type Jornada } from './horarios/esquema'
 import { normalizarTextosSitio, type TextosSitio } from './sitio'
 import type { ConfigPopupSponsors, InstagramPost, Producto, Sponsor, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
 
@@ -223,11 +223,11 @@ interface PartidoFila {
   orden: number | null
   link_video: string | null
   mvp: { nombre: string } | null
-  fechas: { numero: number; fase: string; torneo_id: number }
+  fechas: { numero: number; fase: string; torneo_id: number; dia: string | null }
 }
 
 const COLUMNAS_PARTIDO =
-  'id, horario, local_id, visitante_id, sets_local, sets_visit, orden, link_video, mvp:jugadores(nombre), fechas!inner(numero, fase, torneo_id)'
+  'id, horario, local_id, visitante_id, sets_local, sets_visit, orden, link_video, mvp:jugadores(nombre), fechas!inner(numero, fase, torneo_id, dia)'
 
 // Partido con el torneo y la fase de su fecha, para filtrar sin volver a consultar
 type PartidoDelGrupo = Partido & { torneoId: number; fase: string }
@@ -441,11 +441,32 @@ export const getPestanasTablas = cache(async (): Promise<PestanaTablas[]> => {
 
   const nivel = llaves.length > 0 ? 'llaves' : copas.length > 0 ? 'copas' : 'inicial'
 
-  return [
-    ...tablasIniciales.map(tabla => ({ id: tabla.id, titulo: tabla.titulo, enJuego: nivel === 'inicial', tabla })),
-    ...tablasCopas.map(tabla => ({ id: tabla.id, titulo: tabla.titulo, enJuego: nivel === 'copas', tabla })),
-    ...llaves.map((llave, i) => ({ id: `llave-${copasConPlayoff[i].id}`, titulo: llave.titulo, enJuego: true, llave })),
-  ]
+  // Agrupadas por torneo, en el orden del grupo: primero sus tablas (una por
+  // zona) y después su llave. El selector de /tablas las muestra en dos niveles.
+  const pestanas: PestanaTablas[] = []
+  for (const torneo of [...iniciales, ...copas]) {
+    const esInicial = iniciales.includes(torneo)
+    const tablas = (esInicial ? tablasIniciales : tablasCopas).filter(t => t.id === String(torneo.id) || t.id.startsWith(`${torneo.id}-`))
+    const iLlave = copasConPlayoff.indexOf(torneo)
+    const padre = todos.find(t => t.id === torneo.hereda_de)
+    const base = {
+      grupoId: String(torneo.id),
+      grupoTitulo: nombreCorto(torneo),
+      nota: padre ? `Suma los puntos de ${nombreCorto(padre)} entre equipos de la copa` : undefined,
+    }
+    for (const tabla of tablas) {
+      const zona = tabla.titulo.match(/Zona (.+)$/)?.[1]
+      pestanas.push({
+        ...base, id: tabla.id, titulo: tabla.titulo, tabla,
+        subTitulo: tablas.length > 1 && zona ? `Zona ${zona}` : 'Tabla',
+        enJuego: nivel === (esInicial ? 'inicial' : 'copas'),
+      })
+    }
+    if (iLlave >= 0) {
+      pestanas.push({ ...base, id: `llave-${torneo.id}`, titulo: llaves[iLlave].titulo, llave: llaves[iLlave], subTitulo: 'Llaves', enJuego: true })
+    }
+  }
+  return pestanas
 })
 
 // --- Página de equipo ---------------------------------------------------------
@@ -577,8 +598,8 @@ export async function getSanciones(): Promise<Sancion[]> {
 // Sponsors activos y vigentes (v_sponsors_activos ya filtra por activo y fechas),
 // por orden de aparición
 export const getSponsorsActivos = cache(async (): Promise<Sponsor[]> => {
-  const filas = sinError<{ id: number; nombre: string; nivel: string; logo_url: string | null; link: string | null; texto: string | null }[]>(
-    await db().from('v_sponsors_activos').select('id, nombre, nivel, logo_url, link, texto, orden').order('orden'),
+  const filas = sinError<{ id: number; nombre: string; nivel: string; logo_url: string | null; link: string | null; texto: string | null; boton: string | null }[]>(
+    await db().from('v_sponsors_activos').select('id, nombre, nivel, logo_url, link, texto, boton, orden').order('orden'),
     'los sponsors'
   )
   return filas
@@ -590,6 +611,7 @@ export const getSponsorsActivos = cache(async (): Promise<Sponsor[]> => {
       logo: f.logo_url ? publicUrl(f.logo_url) : undefined,
       link: f.link ?? undefined,
       texto: f.texto ?? undefined,
+      boton: f.boton ?? undefined,
     }))
 })
 
@@ -661,11 +683,13 @@ export interface ResumenPortada {
   horario: { dia?: string; desde?: string; lugar?: string }
   lideres: { titulo: string; equipo: Equipo; pts: number }[]
   campeones: { torneo: string; equipo: Equipo }[]
-  ultimos: { fecha: number; partidos: { id: string; local: Equipo; visitante: Equipo; sl: number; sv: number }[] } | null
+  ultimos: { fecha: number; partidos: { id: string; local: Equipo; visitante: Equipo; sl: number; sv: number; mvp?: string }[] } | null
+  // Los partidos de la próxima fecha (para la portada si todavía no hay resultados)
+  proximos: { fecha: number; partidos: { id: string; local: Equipo; visitante: Equipo; hora?: string }[] } | null
   cifras: { partidos: number; equipos: number; fechas: number }
 }
 
-export async function getResumenPortada(): Promise<ResumenPortada> {
+export const getResumenPortada = cache(async (): Promise<ResumenPortada> => {
   const [{ visibles }, partidos, pestanas, equipos, horario] = await Promise.all([
     getGrupoVisible(),
     getPartidosDelGrupo(),
@@ -682,8 +706,13 @@ export async function getResumenPortada(): Promise<ResumenPortada> {
   const jugados = partidos.filter(p => p.jugado)
   const ultimaFecha = jugados.length ? Math.max(...jugados.map(p => p.fecha)) : null
 
-  const lideres = pestanas
-    .filter(p => p.enJuego && p.tabla && p.tabla.posiciones.length)
+  // Líderes: el 1° de cada tabla en juego. Si no hay ninguna en juego (por
+  // ejemplo, la temporada terminó en las llaves), el 1° de cada tabla del
+  // último torneo visible (T8: nunca una tarjeta vacía)
+  const conTabla = pestanas.filter(p => p.tabla && p.tabla.posiciones.length)
+  const enJuego = conTabla.filter(p => p.enJuego)
+  const ultimoGrupo = conTabla[conTabla.length - 1]?.grupoId
+  const lideres = (enJuego.length ? enJuego : conTabla.filter(p => p.grupoId === ultimoGrupo))
     .map(p => ({ titulo: p.titulo, equipo: p.tabla!.posiciones[0].equipo, pts: p.tabla!.posiciones[0].pts }))
 
   let campeones: ResumenPortada['campeones'] = []
@@ -710,7 +739,15 @@ export async function getResumenPortada(): Promise<ResumenPortada> {
       partidos: jugados.filter(p => p.fecha === ultimaFecha).flatMap(p => {
         const local = equipos.get(p.equipoLocal)
         const visitante = equipos.get(p.equipoVisitante)
-        return local && visitante ? [{ id: p.id, local, visitante, sl: p.setsLocal ?? 0, sv: p.setsVisitante ?? 0 }] : []
+        return local && visitante ? [{ id: p.id, local, visitante, sl: p.setsLocal ?? 0, sv: p.setsVisitante ?? 0, mvp: p.mvp }] : []
+      }),
+    },
+    proximos: proximaNumero === null ? null : {
+      fecha: proximaNumero,
+      partidos: deLaProxima.flatMap(p => {
+        const local = equipos.get(p.equipoLocal)
+        const visitante = equipos.get(p.equipoVisitante)
+        return local && visitante ? [{ id: p.id, local, visitante, hora: p.hora || undefined }] : []
       }),
     },
     cifras: {
@@ -718,5 +755,71 @@ export async function getResumenPortada(): Promise<ResumenPortada> {
       equipos: new Set(partidos.flatMap(p => [p.equipoLocal, p.equipoVisitante])).size,
       fechas: new Set(jugados.map(p => p.fecha)).size,
     },
+  }
+})
+
+// --- Cinta de resultados (arriba de todo) -------------------------------------------
+// Los resultados de la última fecha jugada; si no hay, las próximas jornadas;
+// si tampoco hay, la cinta no aparece.
+
+export interface DatosCinta {
+  etiqueta: string
+  items: { id: string; local: string; visitante: string; marcador?: string; texto?: string }[]
+}
+
+export async function getCinta(): Promise<DatosCinta | null> {
+  const resumen = await getResumenPortada()
+  if (resumen.ultimos?.partidos.length) {
+    return {
+      etiqueta: `Final · Fecha ${resumen.ultimos.fecha}`,
+      items: resumen.ultimos.partidos.map(p => ({ id: p.id, local: p.local.nombre, visitante: p.visitante.nombre, marcador: `${p.sl}–${p.sv}` })),
+    }
+  }
+  const jornadas = await getProximasJornadas(6)
+  if (jornadas.length) {
+    return {
+      etiqueta: 'Próximas jornadas',
+      items: jornadas.map((j, i) => ({
+        id: `j${i}`, local: fechaCortaConDia(j.dia), visitante: j.torneo ?? '',
+        texto: [j.hora ? `desde ${j.hora}` : null, j.fecha_numero ? `fecha ${j.fecha_numero}` : null].filter(Boolean).join(' · '),
+      })),
+    }
+  }
+  return null
+}
+
+// --- Fixture (página /fixture) -----------------------------------------------------
+// Las fechas del grupo visible con sus partidos (con el torneo de cada uno, para
+// filtrar), el que queda libre y el video. Ordenar por número de fecha es solo
+// presentación.
+
+export interface FechaDelFixture {
+  numero: number
+  dia: string | null // "2027-01-16" (fechas.dia), si está cargado
+  linkVideo?: string
+  partidos: (Partido & { torneoId: number; fase: string })[]
+  libres: { torneoId: number; equipo: Equipo }[]
+}
+
+export async function getFixture(): Promise<{ fechas: FechaDelFixture[]; torneos: { id: string; titulo: string }[] }> {
+  const [filas, equipos, { visibles }] = await Promise.all([getFilasPartidosDelGrupo(), getEquiposPorId(), getGrupoVisible()])
+  const porNumero = new Map<number, FechaDelFixture>()
+  for (const f of filas) {
+    const n = f.fechas.numero
+    if (!porNumero.has(n)) porNumero.set(n, { numero: n, dia: f.fechas.dia ?? null, partidos: [], libres: [] })
+    const fecha = porNumero.get(n)!
+    if (!fecha.dia && f.fechas.dia) fecha.dia = f.fechas.dia
+    if (!fecha.linkVideo && f.link_video?.trim()) fecha.linkVideo = f.link_video.trim()
+    const partido = aPartido(f)
+    if (partido) fecha.partidos.push({ ...partido, torneoId: f.fechas.torneo_id, fase: f.fechas.fase })
+    else {
+      const equipo = equipos.get(String(f.local_id))
+      if (equipo) fecha.libres.push({ torneoId: f.fechas.torneo_id, equipo })
+    }
+  }
+  const usados = new Set(filas.map(f => f.fechas.torneo_id))
+  return {
+    fechas: [...porNumero.values()].sort((a, b) => a.numero - b.numero),
+    torneos: visibles.filter(t => usados.has(t.id)).map(t => ({ id: String(t.id), titulo: nombreCorto(t) })),
   }
 }
