@@ -282,8 +282,15 @@ tabla por tabla contra el sitio en producción antes de desplegar.
 
 ## Etapa 2 · Panel en `/admin`
 
-Hay un prototipo navegable con la UX ya decidida. Pedirlo antes de empezar: define
-disposición, nombres y flujo de cada pantalla.
+Hay dos prototipos navegables con la UX ya decidida, en este repo: abrir
+`docs/prototipo-admin.html` (el panel) y `docs/prototipo-pagos.html` (la página del
+capitán) en el navegador. Definen disposición, nombres y flujo de cada pantalla. Los
+datos son inventados; la paleta, la tipografía y la estructura son las que van.
+
+**La parte de esta etapa que se hace de corrido, con el SQL `12-etapa2.sql` ya
+corrido, está en `SPEC-NOCHE.md`.** Ese archivo manda sobre lo de acá si hay
+diferencias (comprobantes en lugar de Mercado Pago, sponsors con ubicaciones,
+mejoras visuales del sitio público).
 
 ### Acceso
 
@@ -359,8 +366,9 @@ equipos de zonas donde no esté. Contadores de MVPs y sanciones desde `v_jugador
 puntos se descuentan solos de la tabla; las fechas son informativas. Si la sanción
 resta puntos, avisar en pantalla que el descuento se aplica también en la copa.
 
-**Pagos y gastos** — cuenta corriente por equipo desde `v_cuenta_equipos`, registro
-de pagos con método (Mercado Pago, transferencia o efectivo), gastos e inventario.
+**Pagos y gastos** — cuenta corriente por equipo desde `v_deuda_equipos`, bandeja de
+comprobantes, registro de pagos con método (transferencia o efectivo; Mercado Pago
+queda en el esquema para después), gastos e inventario.
 El método es un campo, no una condición: el pago se registra igual venga por donde
 venga.
 
@@ -380,10 +388,9 @@ violates unique constraint".
 
 ## Fuera de alcance por ahora
 
-- **Mercado Pago.** Se habló con el cliente y queda para después. Los pagos se
-  registran a mano; el método ya está en el esquema.
-- **El link público por equipo.** Las tablas `equipo_tokens` y la función
-  `cuenta_por_token` ya existen, pero la página queda para una etapa posterior.
+- **Mercado Pago.** Se habló con el cliente y queda para después. Por ahora el
+  capitán sube un comprobante y el admin lo aprueba (ver `SPEC-NOCHE.md`). El
+  método sigue siendo un campo del pago, así que sumarlo después no cambia el esquema.
 - **Carga de los 14 MVPs faltantes.** Son jugadores que no estaban en la lista de
   buena fe; se cargan desde el panel cuando esté.
 
