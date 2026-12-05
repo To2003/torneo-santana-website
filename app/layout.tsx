@@ -1,9 +1,6 @@
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { clasesFuentes } from '@/lib/fuentes'
 import './globals.css'
-
-const _geist = Geist({ subsets: ['latin'] })
-const _geistMono = Geist_Mono({ subsets: ['latin'] })
 
 // URL base para los links absolutos de Open Graph. En Vercel se puede pisar con
 // NEXT_PUBLIC_SITE_URL (por ejemplo, con un dominio propio).
@@ -50,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className="bg-background">
+    <html lang="es" className={`bg-background ${clasesFuentes}`}>
       <body className="font-sans antialiased min-h-screen flex flex-col">
         {children}
       </body>
