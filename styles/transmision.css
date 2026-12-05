@@ -38,7 +38,7 @@ html:has(.tv) { background: var(--tv-night); color-scheme: dark }
 .tv-para { clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%) }
 
 /* Botón de transmisión: paralelogramo amarillo, texto oscuro */
-.tv-btn {
+.tv-btn, .tv .tv-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 26px;
   font-family: var(--tv-titulos); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .6px;
   background: var(--tv-gold); color: var(--tv-night); border: 0; cursor: pointer;
@@ -144,8 +144,8 @@ html:has(.tv) { background: var(--tv-night); color-scheme: dark }
 .tv-cartel .fila > div > span { color: var(--tv-muted); font-size: 14px }
 .tv-cartel .vacio { padding: 18px 16px; color: var(--tv-muted) }
 @media (max-width: 420px) {
-  .tv-cartel .fila { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 12px }
-  .tv-cartel .fila > :nth-child(3) { grid-column: 2; justify-self: start }
+  .tv-cartel .fila { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 4px 12px }
+  .tv-cartel .fila .tv-pill { grid-column: 2; justify-self: start }
   .tv-cartel .d { font-size: 36px }
 }
 
@@ -178,6 +178,7 @@ html:has(.tv) { background: var(--tv-night); color-scheme: dark }
   .tv-sponsor .lab { clip-path: none; padding: 8px 14px; max-width: none; width: max-content }
   .tv-sponsor .cuerpo { margin: 0; clip-path: none; flex-wrap: wrap; padding: 12px }
   .tv-sponsor .logo { width: 64px; height: 64px }
+  .tv-sponsor .txt { flex-basis: calc(100% - 80px) }
   .tv-sponsor .ir { margin-left: 80px }
   .tv-sponsor.vip { margin-top: -28px }
 }
@@ -389,7 +390,7 @@ html:has(.tv) { background: var(--tv-night); color-scheme: dark }
 .tv-producto .precio { font: 900 italic 30px/1 var(--tv-titulos); color: var(--tv-gold) }
 .tv-producto .tipo { color: var(--tv-muted); font-size: 13px }
 .tv-opciones { display: flex; flex-wrap: wrap; gap: 6px }
-.tv-opciones button { min-width: 44px; min-height: 44px; padding: 0 12px; background: var(--tv-navy-2); color: var(--tv-ink); border: 1px solid var(--tv-line);
+.tv-opciones button, .tv .tv-opciones button { min-width: 44px; min-height: 44px; padding: 0 12px; background: var(--tv-navy-2); color: var(--tv-ink); border: 1px solid var(--tv-line);
   font: 700 14px var(--tv-texto); cursor: pointer }
 .tv-opciones button[aria-pressed="true"] { background: var(--tv-gold); color: var(--tv-night); border-color: var(--tv-gold) }
 

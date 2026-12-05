@@ -214,6 +214,8 @@
   padding: 0; max-width: 560px; width: calc(100% - 32px) }
 .adm dialog.ancho { max-width: 860px }
 .adm dialog::backdrop { background: rgba(8,18,28,.55) }
+/* El reset de Tailwind (margin: 0) saca el centrado nativo del <dialog> modal */
+.adm dialog[open] { margin: auto }
 .adm dialog > header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px }
 .adm dialog > header h2 { font-family: var(--f-head); font-size: 19px; margin: 0; flex: 1 }
 .adm dialog > header button { border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; min-width: 32px; min-height: 32px }
