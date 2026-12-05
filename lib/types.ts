@@ -24,6 +24,7 @@ export interface Sponsor {
   logo?: string // URL pública armada desde logo_url
   link?: string
   texto?: string
+  boton?: string // texto del botón de la tarjeta (vacío = "Visitar")
 }
 
 export interface ConfigPopupSponsors {
@@ -185,6 +186,13 @@ export interface PestanaTablas {
   id: string
   titulo: string
   enJuego: boolean
+  // Selector de dos niveles (T4): el torneo o fase (primer nivel) y, adentro,
+  // la zona o "Tabla" / "Llaves" (segundo nivel)
+  grupoId: string
+  grupoTitulo: string
+  subTitulo: string
+  // Aclaración del torneo ("Suma los puntos de la clasificación…")
+  nota?: string
   tabla?: TablaGrupo
   llave?: Llave
 }

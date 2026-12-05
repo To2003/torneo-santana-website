@@ -6,7 +6,7 @@ import type { Sponsor } from '@/lib/types'
 import { Encabezado } from '@/components/admin/shell'
 import { Boton, Campo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { subirImagenPublica } from '@/components/admin/subir'
-import { BannerSponsors, FranjaPresentadoPor, TiraSponsors } from '@/components/sponsors/sponsors'
+import { TarjetaPopup, TarjetaSponsor, TiraSponsors } from '@/components/sponsors/sponsors'
 import { cambiarActivoSponsor, guardarPopup, guardarSponsor, quitarSponsor, type DatosSponsor } from '@/app/admin/(panel)/sponsors/acciones'
 
 const NIVELES: Record<string, { nombre: string; donde: string }> = {
@@ -99,14 +99,14 @@ function FormSponsor({ sponsor, soloLectura, onCerrar }: { sponsor: SponsorAdmin
   const { correr, pendiente } = useAccion(soloLectura)
   const [paso, setPaso] = useState('Guardando…')
   const [d, setD] = useState<DatosSponsor>({
-    nombre: sponsor?.nombre ?? '', nivel: (sponsor?.nivel as DatosSponsor['nivel']) ?? 'tira', link: sponsor?.link ?? '', texto: sponsor?.texto ?? '',
+    nombre: sponsor?.nombre ?? '', nivel: (sponsor?.nivel as DatosSponsor['nivel']) ?? 'tira', link: sponsor?.link ?? '', texto: sponsor?.texto ?? '', boton: sponsor?.boton ?? '',
     desde: sponsor?.desde ?? null, hasta: sponsor?.hasta ?? null, orden: sponsor?.orden ?? 0, activo: sponsor?.activo ?? false,
   })
   const [archivo, setArchivo] = useState<File | null>(null)
   const [logo, setLogo] = useState<string | null>(sponsor?.logo ?? null)
 
   // Cómo se ve en el espacio elegido, con los componentes del sitio
-  const muestra: Sponsor = { id: sponsor?.id ?? 0, nombre: d.nombre || 'Nombre del sponsor', nivel: d.nivel, logo: logo ?? undefined, link: undefined, texto: d.texto || undefined }
+  const muestra: Sponsor = { id: sponsor?.id ?? 0, nombre: d.nombre || 'Nombre del sponsor', nivel: d.nivel, logo: logo ?? undefined, link: d.link || undefined, texto: d.texto || undefined, boton: d.boton || undefined }
 
   function guardar() {
     correr('guardar', async () => {
@@ -139,7 +139,10 @@ function FormSponsor({ sponsor, soloLectura, onCerrar }: { sponsor: SponsorAdmin
           <Campo etiqueta="Link (opcional)" style={{ flex: '2 1 220px' }}><input type="url" inputMode="url" value={d.link} onChange={e => setD({ ...d, link: e.target.value })} placeholder="https://…" /></Campo>
           <Campo etiqueta="Orden" style={{ flex: '0 1 100px' }}><input type="number" inputMode="numeric" value={d.orden} onChange={e => setD({ ...d, orden: Number(e.target.value) || 0 })} /></Campo>
         </div>
-        <Campo etiqueta="Texto corto (opcional)"><input value={d.texto} maxLength={90} onChange={e => setD({ ...d, texto: e.target.value })} placeholder="Turnos al 11 5555-5555" /></Campo>
+        <div className="row">
+          <Campo etiqueta="Texto corto (opcional)" ayuda="Una o dos líneas debajo del nombre" style={{ flex: '2 1 220px' }}><input value={d.texto} maxLength={90} onChange={e => setD({ ...d, texto: e.target.value })} placeholder="Turnos al 11 5555-5555" /></Campo>
+          <Campo etiqueta="Texto del botón" ayuda="Si queda vacío dice “Visitar”" style={{ flex: '1 1 150px' }}><input value={d.boton} maxLength={24} onChange={e => setD({ ...d, boton: e.target.value })} placeholder="Ver trabajos" /></Campo>
+        </div>
         <div className="row">
           <Campo etiqueta="Desde (opcional)"><input type="date" value={d.desde ?? ''} onChange={e => setD({ ...d, desde: e.target.value || null })} /></Campo>
           <Campo etiqueta="Hasta (opcional)"><input type="date" value={d.hasta ?? ''} onChange={e => setD({ ...d, hasta: e.target.value || null })} /></Campo>
@@ -150,10 +153,15 @@ function FormSponsor({ sponsor, soloLectura, onCerrar }: { sponsor: SponsorAdmin
         <span className="tog"><Interruptor activo={d.activo} etiqueta="Publicado" onCambio={v => setD({ ...d, activo: v })} /> Publicado</span>
 
         <div className="grupo" style={{ marginTop: 6 }}>Así se ve</div>
-        <div style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--line)', pointerEvents: 'none' }} aria-hidden="true">
-          {d.nivel === 'vip' && <FranjaPresentadoPor sponsors={[muestra]} />}
-          {d.nivel === 'banner' && <BannerSponsors sponsors={[muestra]} />}
+        {/* La tarjeta real de cada espacio, sobre el fondo del sitio */}
+        <div className="vista-sponsor" aria-hidden="true" inert>
+          {d.nivel === 'vip' && <TarjetaSponsor sponsor={muestra} lugar="franja" clase="" rotulo={<>Presentado<br />por</>} />}
+          {d.nivel === 'banner' && <TarjetaSponsor sponsor={muestra} lugar="banner" clase="banner" rotulo="Sponsor" />}
           {d.nivel === 'tira' && <TiraSponsors sponsors={[muestra]} />}
+          {d.nivel === 'vip' && <>
+            <div className="grupo" style={{ color: '#9aa6cc', margin: '14px 0 8px' }}>Pop-up (compu y celular)</div>
+            <TarjetaPopup sponsor={muestra} estatica />
+          </>}
         </div>
       </div>
     </Modal>

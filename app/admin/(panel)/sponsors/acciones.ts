@@ -8,6 +8,7 @@ export interface DatosSponsor {
   logo_url?: string | null // undefined = no cambia
   link: string
   texto: string
+  boton: string // texto del botón de la tarjeta (vacío = "Visitar")
   desde: string | null
   hasta: string | null
   orden: number
@@ -22,7 +23,7 @@ function limpiar(d: DatosSponsor) {
   if (d.desde && d.hasta && d.hasta < d.desde) throw new ErrorParaUsuario('La fecha "hasta" es anterior a "desde".')
   if (d.logo_url && !/^sponsors\/[a-z0-9._-]+$/i.test(d.logo_url)) throw new ErrorParaUsuario('La ruta del logo no es válida.')
   const fila: Record<string, unknown> = {
-    nombre: d.nombre.trim(), nivel: d.nivel, link: link || null, texto: d.texto.trim() || null,
+    nombre: d.nombre.trim(), nivel: d.nivel, link: link || null, texto: d.texto.trim() || null, boton: d.boton.trim().slice(0, 24) || null,
     desde: d.desde || null, hasta: d.hasta || null, orden: Number.isFinite(d.orden) ? d.orden : 0, activo: d.activo,
   }
   if (d.logo_url !== undefined) fila.logo_url = d.logo_url

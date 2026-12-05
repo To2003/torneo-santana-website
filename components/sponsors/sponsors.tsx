@@ -3,13 +3,16 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ConfigPopupSponsors, Sponsor } from '@/lib/types'
+import '@/styles/transmision.css'
 
-// Espacios de sponsors del sitio público. Reglas (SPEC-NOCHE F6):
+// Espacios de sponsors del sitio público (T3: tarjeta, no logo suelto).
+// Cada aparición es una tarjeta: logo + nombre + texto corto + botón
+// (sponsors.boton o "Visitar"), con el rótulo "Presentado por" o "Sponsor".
+// Reglas (SPEC-NOCHE F6, siguen valiendo):
 // - sin sponsors activos, ningún espacio deja hueco ni título vacío;
-// - cada espacio se rotula "Sponsor" o "Publicidad";
 // - links con rel="sponsored noopener noreferrer" y target="_blank";
 // - el clic se registra con sponsor_click sin demorar ni romper la navegación;
-// - logos con next/image, ancho y alto fijos (no mueven el layout).
+// - logos con next/image, object-fit: contain, sobre fondo neutro, tamaño fijo.
 
 type Lugar = 'franja' | 'popup' | 'banner' | 'tira'
 
@@ -41,43 +44,56 @@ function EnlaceSponsor({ sponsor, lugar, className, children }: { sponsor: Spons
   )
 }
 
-function Logo({ sponsor, ancho, alto, className }: { sponsor: Sponsor; ancho: number; alto: number; className?: string }) {
-  if (!sponsor.logo) {
-    return <span className={`flex items-center justify-center text-center font-bold ${className ?? ''}`} style={{ width: ancho, height: alto }}>{sponsor.nombre}</span>
-  }
+function iniciales(nombre: string) {
+  return nombre.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]/g, '').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase() || '?'
+}
+
+// Logo sin recortar ni deformar; sin logo, las iniciales
+function Logo({ sponsor, lado }: { sponsor: Sponsor; lado: number }) {
   return (
-    <Image src={sponsor.logo} alt={sponsor.nombre} width={ancho} height={alto} sizes={`${ancho}px`}
-      className={`object-contain ${className ?? ''}`} style={{ width: ancho, height: alto }} />
+    <span className="logo">
+      {sponsor.logo
+        ? <Image src={sponsor.logo} alt="" width={lado} height={lado} sizes={`${lado}px`} />
+        : <span className="ini" aria-hidden="true">{iniciales(sponsor.nombre)}</span>}
+    </span>
   )
 }
 
-const Rotulo = ({ children, claro }: { children: ReactNode; claro?: boolean }) => (
-  <span className={`text-[10px] font-bold uppercase tracking-[0.18em] ${claro ? 'text-white/55' : 'text-slate-500'}`}>{children}</span>
-)
+const textoBoton = (s: Sponsor) => s.boton?.trim() || 'Visitar'
 
-// VIP: franja "Presentado por" debajo del hero
+// La tarjeta de transmisión: rótulo amarillo + cuerpo blanco
+export function TarjetaSponsor({ sponsor, lugar, rotulo, clase }: { sponsor: Sponsor; lugar: Lugar; rotulo: ReactNode; clase: string }) {
+  return (
+    <div className={`tv-sponsor ${clase}`}>
+      <div className="lab">{rotulo}</div>
+      <EnlaceSponsor sponsor={sponsor} lugar={lugar} className="cuerpo">
+        <Logo sponsor={sponsor} lado={80} />
+        <span className="txt">
+          <h3>{sponsor.nombre}</h3>
+          {sponsor.texto && <p>{sponsor.texto}</p>}
+        </span>
+        {sponsor.link && <span className="ir">{textoBoton(sponsor)}</span>}
+      </EnlaceSponsor>
+    </div>
+  )
+}
+
+// VIP: "Presentado por", bajo el hero (ancho de contenido, hasta 720 px)
 export function FranjaPresentadoPor({ sponsors }: { sponsors: Sponsor[] }) {
   if (sponsors.length === 0) return null
   return (
-    <section aria-label="Sponsors principales" className="border-y border-white/10 bg-torneo-primary-dark">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-4">
-        <span className="flex flex-col items-center leading-tight">
-          <span className="text-sm font-semibold text-white/80">Presentado por</span>
-          <Rotulo claro>Sponsor</Rotulo>
-        </span>
-        {sponsors.map(s => (
-          <EnlaceSponsor key={s.id} sponsor={s} lugar="franja"
-            className="rounded-lg bg-white px-3 py-2 shadow-sm outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-torneo-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-            <Logo sponsor={s} ancho={132} alto={44} className="text-sm text-torneo-primary-dark" />
-          </EnlaceSponsor>
+    <section aria-label="Presentado por" className="tv-wrap" style={{ position: 'relative', zIndex: 2 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {sponsors.map((s, i) => (
+          <TarjetaSponsor key={s.id} sponsor={s} lugar="franja" clase={i === 0 ? 'vip' : ''} rotulo={<>Presentado<br />por</>} />
         ))}
       </div>
     </section>
   )
 }
 
-// Banner entre secciones de la portada: con uno o dos, apilados; con más, uno
-// por vez rotando (sin rotar si el usuario pidió menos movimiento)
+// Banner entre secciones de la portada: igual de completa, más ancha. Con más
+// de dos, uno por vez rotando (sin rotar si se pidió menos movimiento).
 export function BannerSponsors({ sponsors }: { sponsors: Sponsor[] }) {
   const [i, setI] = useState(0)
   const rota = sponsors.length > 2
@@ -92,41 +108,26 @@ export function BannerSponsors({ sponsors }: { sponsors: Sponsor[] }) {
   const visibles = rota ? [sponsors[i % sponsors.length]] : sponsors
 
   return (
-    <section aria-label="Publicidad" className="bg-court py-6">
-      <div className="relative mx-auto max-w-5xl space-y-3 px-4">
-        {visibles.map(s => (
-          <EnlaceSponsor key={s.id} sponsor={s} lugar="banner"
-            className="flex min-h-[96px] items-center gap-4 rounded-xl bg-white p-4 shadow-lg ring-1 ring-black/5 outline-none transition-shadow hover:shadow-xl focus-visible:ring-2 focus-visible:ring-torneo-accent">
-            <Logo sponsor={s} ancho={120} alto={64} className="shrink-0 text-torneo-primary-dark" />
-            <span className="min-w-0 flex-1">
-              <Rotulo>Publicidad</Rotulo>
-              <span className="block text-lg font-bold text-torneo-primary-dark">{s.nombre}</span>
-              {s.texto && <span className="block text-sm text-slate-600">{s.texto}</span>}
-            </span>
-          </EnlaceSponsor>
-        ))}
-        {rota && (
-          <div className="flex justify-center gap-1.5" aria-hidden="true">
-            {sponsors.map((s, j) => <span key={s.id} className={`h-1.5 w-1.5 rounded-full ${j === i % sponsors.length ? 'bg-torneo-accent' : 'bg-white/50'}`} />)}
-          </div>
-        )}
+    <section aria-label="Sponsors" className="tv-wrap tv-sec">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} aria-live={rota ? 'polite' : undefined}>
+        {visibles.map(s => <TarjetaSponsor key={s.id} sponsor={s} lugar="banner" clase="banner" rotulo="Sponsor" />)}
       </div>
     </section>
   )
 }
 
-// Tira de logos al pie, con scroll horizontal nativo (sin librerías)
+// Tira al pie: versión compacta (logo + nombre), con scroll horizontal
 export function TiraSponsors({ sponsors }: { sponsors: Sponsor[] }) {
   if (sponsors.length === 0) return null
   return (
-    <section aria-label="Sponsors" className="border-t border-white/10 bg-torneo-primary-dark">
-      <div className="mx-auto max-w-7xl px-4 py-4">
-        <div className="mb-2 text-center"><Rotulo claro>Sponsors</Rotulo></div>
-        <div className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:thin] md:justify-center">
+    <section aria-label="Sponsors" className="tv-tira">
+      <div className="tv-wrap">
+        <div className="tv-h3">Sponsors</div>
+        <div className="fila">
           {sponsors.map(s => (
-            <EnlaceSponsor key={s.id} sponsor={s} lugar="tira"
-              className="shrink-0 snap-start rounded-lg bg-white/95 px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-torneo-accent">
-              <Logo sponsor={s} ancho={96} alto={36} className="text-xs text-torneo-primary-dark" />
+            <EnlaceSponsor key={s.id} sponsor={s} lugar="tira" className="item">
+              <span className="logo">{s.logo ? <Image src={s.logo} alt="" width={64} height={40} sizes="64px" /> : null}</span>
+              <b>{s.nombre}</b>
             </EnlaceSponsor>
           ))}
         </div>
@@ -136,10 +137,30 @@ export function TiraSponsors({ sponsors }: { sponsors: Sponsor[] }) {
 }
 
 // Pop-up VIP: se enciende con config.sponsors_popup.activo y sale una vez cada
-// frecuencia_horas por visitante (localStorage). Se cierra con el botón o con
-// Escape, nunca bloquea el scroll y solo existe en el sitio público (no está en
-// el layout de /admin ni de /equipo).
+// frecuencia_horas por visitante (localStorage). Es la misma tarjeta en compu y
+// en celular: hasta 360 px, abajo a la derecha con 24 px de margen, cerrar de
+// 32 px adentro. No tapa nada importante ni bloquea (no es modal).
 const CLAVE_POPUP = 'torneo-santana-popup-sponsor'
+
+export function TarjetaPopup({ sponsor, onCerrar, cerrarRef, estatica }: {
+  sponsor: Sponsor; onCerrar?: () => void; cerrarRef?: React.Ref<HTMLButtonElement>; estatica?: boolean
+}) {
+  return (
+    <div role={estatica ? undefined : 'dialog'} aria-modal={estatica ? undefined : false} aria-label={`Sponsor: ${sponsor.nombre}`}
+      className="tv-popup" style={estatica ? { position: 'relative', right: 'auto', bottom: 'auto' } : undefined}>
+      <span className="lab">Sponsor</span>
+      <button ref={cerrarRef} type="button" className="cerrar" onClick={onCerrar} aria-label="Cerrar">×</button>
+      <EnlaceSponsor sponsor={sponsor} lugar="popup" className="cuerpo">
+        <Logo sponsor={sponsor} lado={64} />
+        <span style={{ minWidth: 0 }}>
+          <h3>{sponsor.nombre}</h3>
+          {sponsor.texto && <p>{sponsor.texto}</p>}
+          {sponsor.link && <span className="ir">{textoBoton(sponsor)}</span>}
+        </span>
+      </EnlaceSponsor>
+    </div>
+  )
+}
 
 export function PopupSponsor({ sponsors, config }: { sponsors: Sponsor[]; config: ConfigPopupSponsors }) {
   const [abierto, setAbierto] = useState(false)
@@ -158,7 +179,6 @@ export function PopupSponsor({ sponsors, config }: { sponsors: Sponsor[]; config
 
   useEffect(() => {
     if (!abierto) return
-    cerrarRef.current?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -170,22 +190,5 @@ export function PopupSponsor({ sponsors, config }: { sponsors: Sponsor[]; config
   }
 
   if (!abierto || !sponsor) return null
-  return (
-    // Sin fondo que tape ni bloqueo de scroll: una tarjeta flotante abajo
-    <div role="dialog" aria-modal="false" aria-label={`Sponsor: ${sponsor.nombre}`}
-      className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm rounded-2xl bg-white p-4 shadow-2xl ring-1 ring-black/10 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 sm:inset-x-auto sm:right-4">
-      <div className="mb-2 flex items-center justify-between">
-        <Rotulo>Sponsor</Rotulo>
-        <button ref={cerrarRef} type="button" onClick={cerrar} aria-label="Cerrar"
-          className="-mr-1 flex h-11 w-11 items-center justify-center rounded-full text-2xl leading-none text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-torneo-accent">×</button>
-      </div>
-      <EnlaceSponsor sponsor={sponsor} lugar="popup" className="flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-torneo-accent">
-        <Logo sponsor={sponsor} ancho={96} alto={64} className="shrink-0 text-torneo-primary-dark" />
-        <span className="min-w-0">
-          <span className="block font-bold text-torneo-primary-dark">{sponsor.nombre}</span>
-          {sponsor.texto && <span className="block text-sm text-slate-600">{sponsor.texto}</span>}
-        </span>
-      </EnlaceSponsor>
-    </div>
-  )
+  return <TarjetaPopup sponsor={sponsor} onCerrar={cerrar} cerrarRef={cerrarRef} />
 }
