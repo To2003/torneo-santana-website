@@ -1,10 +1,5 @@
 import { TablasTabs } from '@/components/tablas/tablas-tabs'
-import {
-  getTablaPosicionesPorGrupo,
-  getTablaPosicionesPorTorneo,
-  getHabilitacionTorneos,
-  getLlaves
-} from '@/lib/datos'
+import { getPestanasTablas } from '@/lib/datos'
 
 export const metadata = {
   title: 'Tablas | Torneo Santana',
@@ -12,14 +7,7 @@ export const metadata = {
 }
 
 export default async function TablasPage() {
-  const [zona1, zona2, copaDeOro, copaDePlata, llaves, habilitacion] = await Promise.all([
-    getTablaPosicionesPorGrupo('1'),
-    getTablaPosicionesPorGrupo('2'),
-    getTablaPosicionesPorTorneo('copaDeOro'),
-    getTablaPosicionesPorTorneo('copaDePlata'),
-    getLlaves(),
-    getHabilitacionTorneos()
-  ])
+  const pestanas = await getPestanasTablas()
 
   return (
     <div className="min-h-screen">
@@ -34,14 +22,7 @@ export default async function TablasPage() {
 
       <section className="bg-court py-12">
         <div className="relative mx-auto max-w-5xl px-4">
-          <TablasTabs
-            zona1={zona1}
-            zona2={zona2}
-            copaDeOro={copaDeOro}
-            copaDePlata={copaDePlata}
-            llaves={llaves}
-            habilitacion={habilitacion}
-          />
+          <TablasTabs pestanas={pestanas} />
         </div>
       </section>
     </div>

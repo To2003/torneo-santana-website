@@ -140,7 +140,30 @@ export interface RondaLlave {
   cruces: CruceLlave[]
 }
 
+// ---- Tablas del grupo de torneos visible (zonas, copas y llaves) ----
+
+// Una tabla de posiciones lista para mostrar: una por zona, o una sola si el
+// torneo no tiene zonas
+export interface TablaGrupo {
+  id: string
+  titulo: string
+  posiciones: Posicion[]
+  corte?: { posicion: number; etiqueta: string }
+  variante?: 'oro' | 'plata'
+}
+
+// Una pestaña de /tablas: una tabla o una llave. `enJuego` marca las del nivel
+// que se está jugando (clasificación, copas o llaves)
+export interface PestanaTablas {
+  id: string
+  titulo: string
+  enJuego: boolean
+  tabla?: TablaGrupo
+  llave?: Llave
+}
+
 export interface Llave {
+  // 'playoff' se muestra dorada y 'playout' plateada (ver LlaveView)
   id: 'playoff' | 'playout'
   titulo: string
   descripcion: string

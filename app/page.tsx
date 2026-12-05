@@ -1,16 +1,12 @@
 import { Hero } from '@/components/home/hero'
-import { TablaPosiciones, type TablaTorneo } from '@/components/home/tabla-posiciones'
+import { TablaPosiciones } from '@/components/home/tabla-posiciones'
 import { UltimosMVPs } from '@/components/home/ultimos-mvps'
 import { SancionesCard } from '@/components/home/sanciones-card'
 import { InfoTorneo } from '@/components/home/info-torneo'
 import { InstagramCarousel } from '@/components/home/instagram-carousel'
-import type { Llave } from '@/lib/types'
 import {
   getConfiguracion,
-  getTablaPosicionesPorGrupo,
-  getTablaPosicionesPorTorneo,
-  getHabilitacionTorneos,
-  getLlaves,
+  getPestanasTablas,
   getUltimosMVPs,
   getEquipos,
   getInstagramPosts,
@@ -35,26 +31,22 @@ const configRespaldo = {
 }
 
 export default async function HomePage() {
-  const [configSheet, posicionesZona1, posicionesZona2, copaDeOro, copaDePlata, llaves, habilitacion, ultimosMVPs, equipos, instagramPosts, sanciones] = await Promise.all([
+  const [configSheet, pestanas, ultimosMVPs, equipos, instagramPosts, sanciones] = await Promise.all([
     getConfiguracion(),
-    getTablaPosicionesPorGrupo('1'),
-    getTablaPosicionesPorGrupo('2'),
-    getTablaPosicionesPorTorneo('copaDeOro'),
-    getTablaPosicionesPorTorneo('copaDePlata'),
-    getLlaves(),
-    getHabilitacionTorneos(),
+    getPestanasTablas(),
     getUltimosMVPs(),
     getEquipos(),
     getInstagramPosts(),
     getSanciones()
   ])
 
-  // Torneo que se juega actualmente: el último que esté habilitado
-  const tablasActuales: { titulo: string; tablas: TablaTorneo[]; llaves?: Llave[] } = habilitacion.playoff
-    ? { titulo: 'Disputando actualmente', tablas: [], llaves: [llaves.playoff, llaves.playout] }
-    : habilitacion.copaDeOro
-      ? { titulo: 'Disputando actualmente', tablas: [{ titulo: 'Copa de Oro', posiciones: copaDeOro, variante: 'oro' }, { titulo: 'Copa de Plata', posiciones: copaDePlata, variante: 'plata' }] }
-      : { titulo: 'Disputando actualmente', tablas: [{ titulo: 'Zona 1', posiciones: posicionesZona1, corte: { posicion: 4, etiqueta: 'Los 4 primeros de cada zona pasan a Copa de Oro' } }, { titulo: 'Zona 2', posiciones: posicionesZona2, corte: { posicion: 4, etiqueta: 'Los 4 primeros de cada zona pasan a Copa de Oro' } }] }
+  // Lo que se juega actualmente (clasificación, copas o llaves), apilado
+  const enJuego = pestanas.filter(p => p.enJuego)
+  const tablasActuales = {
+    titulo: 'Disputando actualmente',
+    tablas: enJuego.flatMap(p => (p.tabla ? [p.tabla] : [])),
+    llaves: enJuego.flatMap(p => (p.llave ? [p.llave] : []))
+  }
 
   // LÓGICA DE SEGURIDAD: Si el Sheets viene vacío o sin reglas, inyectamos el respaldo oficial
   const config = {
