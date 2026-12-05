@@ -4,13 +4,22 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). Rediseño "Transmisión" (SPEC-REDISENO.md), con T3, T4 y T8 adentro.
+Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). Rediseño "Transmisión": páginas hechas y commiteadas; falta verificación final, capturas "después" y cierre.
 
 ## Próximo paso
 Rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
 MANUAL-ADMIN.md, capturas, push).
 
 ## Hecho
+- Rediseño "Transmisión" (en curso, commiteado por partes): tokens únicos en
+  `app/globals.css` (`--tv-*`; equivalencias en Decisiones), Barlow Condensed
+  800/900 + Inter con next/font (`lib/fuentes.ts`), hoja `styles/transmision.css`,
+  componentes en `components/tv/`. Páginas: portada, tablas (T4), fixture,
+  equipos, ficha, tienda + carrito, capitán, 404, Open Graph. Sponsors como
+  tarjeta (T3). Se borraron los componentes viejos del sitio. Contraste AA
+  calculado en todos los pares (mínimo 5,05:1). `scripts/probar-tablas.cjs`:
+  sin paneles dobles ni nombres encimados tras 3 vueltas por todas las
+  pestañas, teclado y URL OK en 1440 y 390.
 - T7 ✔ Textos del sitio editables: Ajustes → **Textos del sitio** (temporada,
   título, descripción, fecha de inicio con selector, texto de fin, dirección,
   link de Maps, link al reglamento y reglas como lista: agregar, quitar,
@@ -196,6 +205,25 @@ MANUAL-ADMIN.md, capturas, push).
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- Paleta del rediseño: donde el sitio ya tenía un color casi igual se usó el
+  del sitio: noche #0d2340 (maqueta #0F1838), amarillo #f5a623 (maqueta
+  #F7B528), naranja #e8752a (maqueta #F27A1E). navy, filas, línea, ink y
+  muted quedan como la maqueta. El panel y la página del capitán usan las
+  mismas variables (un solo azul, un solo naranja). Botón primario del panel
+  con texto oscuro (el blanco sobre naranja no llegaba a AA).
+- Tabla en el celular: #, Equipo y Pts quedan fijos y el resto (PJ, PG, PP…)
+  se desliza dentro de la tabla; la página nunca hace scroll horizontal.
+- Bug de textos encimados en las llaves (T4): no se pudo reproducir en la
+  versión anterior (Chromium, 390 y 1280, cuatro cambios de pestaña, cajas
+  de nombres comparadas). El componente se reescribió: un solo panel por vez,
+  sin animación de entrada que se remonte, nombres con puntos suspensivos en
+  columnas fijas; verificado con el script.
+- Portada: se sacó la banda "Líderes / Últimos resultados / Ver todos" (T8):
+  ahora están la última fecha con marcadores + la tabla resumida del torneo
+  en juego o del último visible. `lideres` en los datos también cae al último
+  torneo (lo usa la imagen de Open Graph). MVP debajo de cada marcador.
+- Los commits del rediseño son por página, pero el primero arrastró el borrado
+  de los componentes viejos: los commits intermedios no compilan solos.
 - F7: no usé skills de diseño (preferí no gastar contexto); apliqué los
   principios de SPEC-NOCHE F7 directamente. No hice transiciones de página con
   View Transitions: en Next 16 requieren una opción experimental y preferí no
