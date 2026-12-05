@@ -7,11 +7,15 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 F3 · Torneos y generador de fixture.
 
 ## Próximo paso
-F3: `lib/fixture/` (funciones puras + tests: liga, zonas, copa, playoff, libre
-parejo), después la pantalla /admin/torneos (ABM, inscripciones, armar copas,
-generar fixture con vista previa editable, palmarés).
+F3: pantalla /admin/torneos (ABM, inscripciones, armar copas, generar fixture
+con vista previa editable, palmarés). `lib/fixture/generar.ts` ya está con tests.
 
 ## Hecho
+- F3 (parcial) ✔ `lib/fixture/generar.ts`: liga (círculo + fantasma, localía de
+  Berger), liga por zonas, copa cruzada (fantasmas si las zonas difieren),
+  primera ronda de playoff (orden de llave de lib/llaves.ts) y horarios por
+  defecto. 23 tests: pares una vez, nadie dos veces por fecha, libre parejo,
+  copa sin misma zona, 4/5/6/7/8/15 equipos, playoff 3 a 10.
 - F2 ✔ Carga de fecha (/admin/fecha): selector de torneo y fecha (por defecto la
   próxima con partidos sin cargar), guardado automático al completar el marcador,
   validación (mejor de 3; en playoff también mejor de 5) con 5 tests, MVP del
