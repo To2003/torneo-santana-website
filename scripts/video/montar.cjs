@@ -23,6 +23,10 @@ const FFPROBE = process.env.FFPROBE || 'ffprobe'
 const PYTHON = process.env.PYTHON || 'python3'
 const SONIDO = path.join(NORM, 'sonido.wav')
 const FADE = 0.3
+// Lo que tarda en verse en el video algo que la escena hizo (pintar el cuadro
+// + la captura): medido con el anillo del clic, ~0,07 s. Se suma a los eventos
+// para que el sonido no se adelante a la imagen.
+const LATENCIA = 0.07
 
 const ff = args => execFileSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { stdio: 'inherit' })
 const duracion = f => Number(execFileSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim())
@@ -70,11 +74,18 @@ for (const e of ESCENAS) {
     'scale=1920:1080:force_original_aspect_ratio=decrease', 'pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x0d2340', 'fps=30', 'format=yuv420p',
     `fade=t=in:st=0:d=${FADE}`, `fade=t=out:st=${(largo - FADE).toFixed(2)}:d=${FADE}`,
   ].join(',')
-  ff(['-ss', inicio.toFixed(2), '-t', largo.toFixed(2), '-i', webm, '-vf', vf, '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-r', '30', mp4])
+  // Si el clip ya está normalizado con los mismos parámetros, no se recodifica
+  const args = ['-ss', inicio.toFixed(2), '-t', largo.toFixed(2), '-i', webm, '-vf', vf, '-an', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-r', '30', mp4]
+  const firma = JSON.stringify([args, fs.statSync(webm).mtimeMs])
+  const archivoFirma = mp4.replace(/\.mp4$/, '.firma')
+  if (!fs.existsSync(mp4) || !fs.existsSync(archivoFirma) || fs.readFileSync(archivoFirma, 'utf8') !== firma) {
+    ff(args)
+    fs.writeFileSync(archivoFirma, firma)
+  }
   // Eventos para el sonido, en segundos desde el comienzo de este clip
   const ini = Number(inicio.toFixed(2))
   const eventos = (meta.eventos || []).map(ev => ({
-    ...ev, t: aVideo(ev.t) - ini, ...(ev.desde != null ? { desde: aVideo(ev.desde) - ini } : {}),
+    ...ev, t: aVideo(ev.t) + LATENCIA - ini, ...(ev.desde != null ? { desde: aVideo(ev.desde) + LATENCIA - ini } : {}),
   })).filter(ev => ev.t >= -0.4 && ev.t <= largo + 0.1)
   normalizados.push({ ...e, mp4, largo: duracion(mp4), eventos })
   console.log(`clip ${e.id}: ${largo.toFixed(1)} s`)
@@ -110,7 +121,8 @@ function unir(lista, destino) {
   const a = lista[0].desde
   const parcial = a > 0.01 || d < linea.duracion - 0.5
   // Las partes sueltas: fundido corto al entrar y más largo al salir
-  const fundidos = parcial ? `afade=t=in:st=0:d=0.3,afade=t=out:st=${(d - 1.5).toFixed(2)}:d=1.5` : 'anull'
+  // (el pasa bajos de 15,5 kHz evita que la compresión AAC pase los picos de 0 dB)
+  const fundidos = (parcial ? `afade=t=in:st=0:d=0.3,afade=t=out:st=${(d - 1.5).toFixed(2)}:d=1.5,` : '') + 'lowpass=f=15500:p=2'
   const entradas = ['-i', sinAudio, '-ss', a.toFixed(3), '-t', d.toFixed(3), '-i', SONIDO]
   let filtro = `[1:a]${fundidos}[a]`
   if (conMusicaPropia) {
@@ -135,10 +147,10 @@ const d = duracion(completo)
 const conAudio = true
 // Objetivo: la mitad del completo (y nunca más de 50 MB), siempre < 60 MB
 const objetivoMB = Math.min(50, (fs.statSync(completo).size / 1e6) * 0.5)
-const kbps = Math.max(500, Math.floor((objetivoMB * 8 * 1000) / d) - (conAudio ? 96 : 0))
+const kbps = Math.max(500, Math.floor((objetivoMB * 8 * 1000) / d) - (conAudio ? 128 : 0))
 const wsp = path.join(SALIDA, 'torneo-santana-tutorial-whatsapp.mp4')
 const log = path.join(NORM, 'pasada')
 ff(['-i', completo, '-c:v', 'libx264', '-preset', 'slow', '-b:v', `${kbps}k`, '-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', '/dev/null'])
 ff(['-i', completo, '-c:v', 'libx264', '-preset', 'slow', '-b:v', `${kbps}k`, '-pass', '2', '-passlogfile', log,
-  ...(conAudio ? ['-c:a', 'aac', '-b:a', '96k'] : ['-an']), '-movflags', '+faststart', wsp])
+  ...(conAudio ? ['-c:a', 'aac', '-b:a', '128k'] : ['-an']), '-movflags', '+faststart', wsp])
 console.log(`${path.relative(RAIZ, wsp)}: ${(fs.statSync(wsp).size / 1e6).toFixed(1)} MB (${kbps} kbps de video)`)

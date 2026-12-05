@@ -4,7 +4,7 @@ import { useOptimistic, useState } from 'react'
 import type { PantallaSponsors, SponsorAdmin } from '@/lib/admin/datos'
 import type { Sponsor } from '@/lib/types'
 import { Encabezado } from '@/components/admin/shell'
-import { Boton, Campo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos, ElegirArchivo } from '@/components/admin/ui'
 import { subirImagenPublica } from '@/components/admin/subir'
 import { TarjetaPopup, TarjetaSponsor, TiraSponsors } from '@/components/sponsors/sponsors'
 import { cambiarActivoSponsor, guardarPopup, guardarSponsor, quitarSponsor, type DatosSponsor } from '@/app/admin/(panel)/sponsors/acciones'
@@ -148,7 +148,7 @@ function FormSponsor({ sponsor, soloLectura, onCerrar }: { sponsor: SponsorAdmin
           <Campo etiqueta="Hasta (opcional)"><input type="date" value={d.hasta ?? ''} onChange={e => setD({ ...d, hasta: e.target.value || null })} /></Campo>
         </div>
         <Campo etiqueta="Logo" ayuda="PNG con fondo transparente o JPG. Se achica solo.">
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const f = e.target.files?.[0] ?? null; setArchivo(f); if (f) setLogo(URL.createObjectURL(f)) }} />
+          <ElegirArchivo accept="image/jpeg,image/png,image/webp" texto="Elegir imagen" onChange={f => { setArchivo(f); if (f) setLogo(URL.createObjectURL(f)) }} />
         </Campo>
         <span className="tog"><Interruptor activo={d.activo} etiqueta="Publicado" onCambio={v => setD({ ...d, activo: v })} /> Publicado</span>
 

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { EquipoAdmin, PantallaPlantel } from '@/lib/admin/datos'
 import { Encabezado } from '@/components/admin/shell'
 import { SelectorTorneo } from '@/components/admin/selector-torneo'
-import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos, ElegirArchivo } from '@/components/admin/ui'
 import { subirImagenPublica } from '@/components/admin/subir'
 import { crearEquipo, editarEquipo } from '@/app/admin/(panel)/equipos/acciones'
 
@@ -98,7 +98,7 @@ function FormEquipo({ equipo, soloLectura, onCerrar }: { equipo: EquipoAdmin | n
         <div className="row" style={{ alignItems: 'center' }}>
           <Escudo nombre={nombre || '?'} color={color} logo={vista} tamano="lg" />
           <Campo etiqueta="Escudo" ayuda="JPG, PNG o WEBP. Se achica solo antes de subir." style={{ flex: '1 1 220px' }}>
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => elegir(e.target.files?.[0] ?? null)} />
+            <ElegirArchivo accept="image/jpeg,image/png,image/webp" texto="Elegir imagen" onChange={elegir} />
           </Campo>
         </div>
         <span className="tog"><Interruptor activo={activo} etiqueta="Equipo activo" onCambio={setActivo} /> Activo (los inactivos no aparecen para inscribir)</span>

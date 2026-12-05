@@ -7,7 +7,7 @@ import { ETIQUETA_ESTADO, estadoComprobante, etiquetaMetodo, fechaCorta, METODOS
 import { comprimirImagen, extensionDe, TIPOS_COMPROBANTE, validarArchivo } from '@/lib/imagenes'
 import { createClient } from '@/lib/supabase/client'
 import { Encabezado } from '@/components/admin/shell'
-import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, pesos, useAccion, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, pesos, useAccion, useAvisos, ElegirArchivo } from '@/components/admin/ui'
 import {
   aprobarComprobante, crearGasto, crearOLRegenerarLink, generarCargos, guardarConcepto, guardarDatosPago,
   guardarItem, quitarGasto, quitarItem, rechazarComprobante, registrarPago, verArchivo,
@@ -468,7 +468,7 @@ function Gastos(ctx: Ctx) {
         <div className="row" style={{ marginTop: 10 }}>
           <Campo etiqueta="Detalle" style={{ flex: '2 1 220px' }}><input value={g.descripcion} onChange={e => setG({ ...g, descripcion: e.target.value })} placeholder="Alquiler fecha 8" /></Campo>
           <Campo etiqueta="Monto" style={{ flex: '0 1 140px' }}><input inputMode="decimal" value={g.monto} onChange={e => setG({ ...g, monto: e.target.value })} /></Campo>
-          <Campo etiqueta="Comprobante (opcional)" style={{ flex: '1 1 200px' }}><input type="file" accept="image/*,application/pdf" onChange={e => setArchivo(e.target.files?.[0] ?? null)} /></Campo>
+          <Campo etiqueta="Comprobante (opcional)" style={{ flex: '1 1 200px' }}><ElegirArchivo accept="image/*,application/pdf" archivo={archivo} onChange={setArchivo} /></Campo>
           <Boton className="fijo" variante="pri" onClick={agregar} cargando={subiendo || ctx.ocupado('gasto')} trabajando={subiendo ? 'Subiendo comprobante…' : 'Agregando…'}>Agregar</Boton>
         </div>
       </Tarjeta>

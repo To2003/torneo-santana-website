@@ -3,7 +3,7 @@
 import { useOptimistic, useState } from 'react'
 import type { PantallaTienda, PostAdmin, ProductoAdmin } from '@/lib/admin/datos'
 import { Encabezado } from '@/components/admin/shell'
-import { Boton, Campo, Interruptor, Modal, Pill, Tarjeta, Vacio, pesos, useAccion, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Interruptor, Modal, Pill, Tarjeta, Vacio, pesos, useAccion, useAvisos, ElegirArchivo } from '@/components/admin/ui'
 import { subirImagenPublica } from '@/components/admin/subir'
 import { cambiarActivoProducto, guardarPost, guardarProducto, quitarPost, quitarProducto } from '@/app/admin/(panel)/tienda/acciones'
 
@@ -145,7 +145,7 @@ function FormProducto({ producto, soloLectura, onCerrar }: { producto: ProductoA
         <div className="row" style={{ alignItems: 'center' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local */}
           {vista && <img src={vista} alt="" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 8, flex: '0 0 64px' }} />}
-          <Campo etiqueta="Imagen"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const f = e.target.files?.[0] ?? null; setArchivo(f); if (f) setVista(URL.createObjectURL(f)) }} /></Campo>
+          <Campo etiqueta="Imagen"><ElegirArchivo accept="image/jpeg,image/png,image/webp" texto="Elegir imagen" onChange={f => { setArchivo(f); if (f) setVista(URL.createObjectURL(f)) }} /></Campo>
         </div>
         <span className="tog"><Interruptor activo={d.activo} etiqueta="A la venta" onCambio={v => setD({ ...d, activo: v })} /> A la venta (se ve en la tienda)</span>
       </div>
@@ -181,7 +181,7 @@ function FormPost({ post, soloLectura, onCerrar }: { post: PostAdmin | null; sol
         <div className="row" style={{ alignItems: 'center' }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- vista previa local */}
           {vista && <img src={vista} alt="" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 8, flex: '0 0 80px' }} />}
-          <Campo etiqueta="Imagen"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => { const f = e.target.files?.[0] ?? null; setArchivo(f); if (f) setVista(URL.createObjectURL(f)) }} /></Campo>
+          <Campo etiqueta="Imagen"><ElegirArchivo accept="image/jpeg,image/png,image/webp" texto="Elegir imagen" onChange={f => { setArchivo(f); if (f) setVista(URL.createObjectURL(f)) }} /></Campo>
         </div>
         <Campo etiqueta="Link al posteo"><input type="url" inputMode="url" value={d.link} onChange={e => setD({ ...d, link: e.target.value })} placeholder="https://www.instagram.com/p/…" /></Campo>
         <Campo etiqueta="Texto (opcional)"><input value={d.texto} onChange={e => setD({ ...d, texto: e.target.value })} /></Campo>

@@ -216,7 +216,7 @@ def golpe():
     f = 32 + 60 * np.exp(-t * 10)
     y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 3.2)
     y += filtro(rng.standard_normal(len(t)), hi=900) * np.exp(-t * 12) * 0.5
-    return np.tanh(y * 1.3)
+    return np.tanh(y * 0.9) / np.tanh(0.9)
 
 
 def tic(agudo=1800, largo=0.03):
@@ -239,7 +239,7 @@ PROG = [AM, F, C, G, AM, F, C, G, F, G, AM, AM, F, G, C, G]
 ESTILOS = {
     #            batería   bajo        arpegio  ganancia
     'arriba': dict(bat='completa', bajo='corcheas', arp=16, gan=1.0),
-    'liviano': dict(bat='liviana', bajo='negras', arp=8, gan=0.62),
+    'liviano': dict(bat='liviana', bajo='negras', arp=8, gan=0.72),
     'medio': dict(bat='media', bajo='corcheas', arp=16, gan=0.82),
     'intro': dict(bat='entra', bajo='negras', arp=16, gan=0.9),
 }
@@ -349,7 +349,7 @@ def cierre(m, t, total, pasos=8):
     for k in range(8):
         m['red'].poner(S_TAMBOR, fin_pasos - TIEMPO + k * TIEMPO / 8, 0.12 + 0.05 * k)
     remate = t + 0.8 + pasos * 1.05 + 0.3
-    m['fx'].poner(golpe(), remate, 0.75)
+    m['fx'].poner(golpe(), remate, 0.5)
     m['fx'].poner(crash(), remate, 0.32)
     dur = max(1.0, total - remate)
     acorde = colchon([45, 57, 64, 69, 71, 76], dur + 0.5)
@@ -381,11 +381,11 @@ def efectos(fx, eventos):
                 fx.poner(barrido(0.6, 300, 3500, 0.16), t, 1.0, pan=0.4)
             elif v == 'cierre':
                 fx.poner(barrido(0.5, 300, 3500, 0.14), t, 1.0)
-                fx.poner(golpe(), t + 0.12, 0.35)
+                fx.poner(golpe(), t + 0.12, 0.25)
             else:
                 # las franjas entran deslizando (0–0,7 s) y el título sube a los 0,3 s
                 fx.poner(barrido(0.75, 250, 5000, 0.28), t - 0.05, 1.0, pan=0.5)
-                fx.poner(golpe(), t + 0.3, 0.42)
+                fx.poner(golpe(), t + 0.3, 0.3)
                 fx.poner(crash(), t + 0.3, 0.15)
         elif tipo == 'exito':
             fx.poner(campana(81), t, 0.15, pan=0.2)
@@ -442,11 +442,12 @@ def main():
     mezcla[: int(0.05 * SR)] *= np.linspace(0, 1, int(0.05 * SR))[:, None]
     fin = int(2.5 * SR)
     mezcla[-fin:] *= np.linspace(1, 0, fin)[:, None] ** 1.5
-    # nivel: RMS de -19 dBFS y un limitador suave por encima de 0,8
+    # nivel: RMS de -18,5 dBFS y un limitador suave desde 0,55 con techo en
+    # 0,7 (-3 dBFS: la compresión a AAC después sube los picos hasta ~2 dB)
     rms = np.sqrt(np.mean(mezcla ** 2)) or 1
-    mezcla *= 10 ** (-19 / 20) / rms
+    mezcla *= 10 ** (-18.5 / 20) / rms
     a = np.abs(mezcla)
-    lim = np.where(a > 0.8, np.sign(mezcla) * (0.8 + 0.19 * np.tanh((a - 0.8) / 0.19)), mezcla)
+    lim = np.where(a > 0.55, np.sign(mezcla) * (0.55 + 0.15 * np.tanh((a - 0.55) / 0.15)), mezcla)
     pcm = (np.clip(lim, -1, 1) * 32767).astype('<i2')
     with wave.open(salida, 'wb') as w:
         w.setnchannels(2)

@@ -4,15 +4,39 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tira de sponsors y pie corregidos; video tutorial para Chris terminado.
-Rama `etapa-2` pusheada. Nada mergeado ni desplegado a producción.
+Video tutorial con banda de sonido original (música sintetizada + efectos
+sincronizados). Rama `etapa-2` pusheada. Nada mergeado ni desplegado.
 
 ## Próximo paso
-Toto: mirar el video (`entregables/video/`, fuera del repo) y pasárselo a
-Chris; si quiere música, `docs/video/LEEME.md`. QA-TANDA2.md y el SQL de
-`docs/pedidos-sql.md` siguen pendientes.
+Toto: escuchar y mirar el video (`entregables/video/`, fuera del repo) y
+pasárselo a Chris. QA-TANDA2.md y el SQL de `docs/pedidos-sql.md` siguen
+pendientes.
 
 ## Hecho
+- Sonido del video (`scripts/video/sonido.py`, Python 3 + numpy): música
+  original sintetizada desde cero, sin samples ni temas de terceros. Estilo
+  transmisión, La menor (Am–F–C–G), 114,3 BPM: con ese tempo los pasos del
+  cierre (cada 1,05 s) caen en el compás. Cada parte arranca con un golpe
+  cuando sube el título de su placa. A arriba, B más liviana y baja (mucho
+  para leer), C intermedia; el cierre crece con cada paso, corta y remata con
+  el título. Efectos en el momento exacto: clic, teclas, cartel, scroll,
+  franja y golpe de las placas, guardado y rechazado, burbuja del mensaje,
+  una nota por paso del cierre y un soplido suave en los cortes.
+- Sincronía: cada escena anota sus eventos (`Escena.evento`) y muestra un
+  cuadradito magenta al empezar y al terminar (`Escena.marca`). `montar.cjs`
+  lo busca en el `.webm` y pasa todo al tiempo del video, con una latencia
+  de 0,07 s medida con el anillo del clic. Esto corrigió un error anterior:
+  el reloj de la escena no coincidía con el `.webm` (Playwright graba desde
+  el primer cuadro pintado) y el recorte se comía el comienzo de las
+  animaciones de las placas. `montar.cjs` ya no recodifica los clips que no
+  cambiaron (firma por clip).
+- Niveles: -18 LUFS. Pico menor a 0 dBFS después de la compresión AAC
+  (limitador con techo en -3 dBFS, pasa bajos de 15,5 kHz y audio de
+  WhatsApp a 128k). Completo 4:45, 40,9 MB; WhatsApp 23,0 MB.
+- Panel: el selector de archivo nativo ("Choose File") se reemplazó por
+  `ElegirArchivo` (ui.tsx) en castellano, en escudo, logo de sponsor,
+  imágenes de la tienda y comprobante de gasto (este último se limpia al
+  guardar).
 - Video tutorial para Chris (`docs/video/GUION.md`, `docs/video/LEEME.md`,
   `scripts/video/`). Todo grabado con Playwright (recordVideo 1920×1080) sobre
   el sitio armado con `ADMIN_VISTA_PREVIA=1`: el panel y la página del equipo
@@ -396,8 +420,9 @@ Chris; si quiere música, `docs/video/LEEME.md`. QA-TANDA2.md y el SQL de
 - No existe RPC para regenerar el token de un equipo: se hace con `update` a
   `equipo_tokens` con la sesión del admin.
 
-- Video: sin música (no hay `docs/video/musica.mp3` con licencia); el
-  comando exacto para sumarla está en `docs/video/LEEME.md`. Lo simulado en el
+- Video: la música es propia (sintetizada); si se quiere un tema con
+  licencia, va en `docs/video/musica.mp3` y reemplaza la sintetizada (ver
+  `docs/video/LEEME.md`). Lo simulado en el
   video: el login no se envía (no hay sesión), la carga de resultados, cuotas,
   comprobantes y la subida del capitán son las vistas previas (responden como
   si guardaran), la tienda usa productos de ejemplo y el comprobante es una

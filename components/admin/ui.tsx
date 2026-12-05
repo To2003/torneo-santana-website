@@ -33,6 +33,27 @@ export function Spinner() {
 
 // --- Campo -----------------------------------------------------------------------
 
+// --- Elegir archivo ----------------------------------------------------------------
+// El <input type="file"> nativo muestra su texto en el idioma del navegador
+// ("Choose File"); este lo tapa con un botón propio en castellano y el nombre
+// del archivo elegido. `archivo` (opcional) lo controla desde afuera: con null
+// se limpia (por ejemplo, después de guardar).
+export function ElegirArchivo({ accept, onChange, archivo, texto = 'Elegir archivo' }: {
+  accept: string; onChange: (f: File | null) => void; archivo?: File | null; texto?: string
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  const [propio, setPropio] = useState<File | null>(null)
+  const actual = archivo === undefined ? propio : archivo
+  useEffect(() => { if (archivo === null && ref.current) ref.current.value = '' }, [archivo])
+  return (
+    <span className="archivo">
+      <input ref={ref} type="file" accept={accept} onChange={e => { const f = e.target.files?.[0] ?? null; setPropio(f); onChange(f) }} />
+      <span className="boton">{actual ? 'Cambiar' : texto}</span>
+      <span className="nombre">{actual ? actual.name : 'Ningún archivo elegido'}</span>
+    </span>
+  )
+}
+
 export function Campo({ etiqueta, ayuda, children, className, style }: { etiqueta: ReactNode; ayuda?: ReactNode; children: ReactNode; className?: string; style?: React.CSSProperties }) {
   return (
     <label className={`fld ${className ?? ''}`} style={style}>
