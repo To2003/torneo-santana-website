@@ -24,6 +24,19 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
     pestanaInicialRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' })
   }, [])
 
+  // Teclado (patrón de pestañas de WAI-ARIA): flechas, Inicio y Fin
+  function moverConFlechas(e: React.KeyboardEvent<HTMLDivElement>) {
+    const i = pestanas.findIndex(p => p.id === activa)
+    const destino = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? pestanas.length - 1 : null
+    if (destino === null) return
+    e.preventDefault()
+    const nueva = pestanas[(destino + pestanas.length) % pestanas.length]
+    setActiva(nueva.id)
+    const boton = document.getElementById(`pestana-${nueva.id}`)
+    boton?.focus()
+    boton?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+  }
+
   if (pestanas.length === 0) {
     return <p className="text-center italic text-white/70">Todavía no hay tablas para mostrar.</p>
   }
@@ -31,7 +44,7 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
   return (
     <div className="space-y-6">
       <div className="flex justify-center">
-        <div role="tablist" aria-label="Tablas" className="inline-flex max-w-full overflow-x-auto rounded-full bg-torneo-primary-dark p-1 shadow-lg">
+        <div role="tablist" aria-label="Tablas" onKeyDown={moverConFlechas} className="inline-flex max-w-full overflow-x-auto rounded-full bg-torneo-primary-dark p-1 shadow-lg">
           {pestanas.map((pestana) => {
             const seleccionada = activa === pestana.id
             return (
@@ -40,7 +53,10 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
                 ref={pestana.id === inicial ? pestanaInicialRef : undefined}
                 type="button"
                 role="tab"
+                id={`pestana-${pestana.id}`}
                 aria-selected={seleccionada}
+                aria-controls="panel-tablas"
+                tabIndex={seleccionada ? 0 : -1}
                 onClick={() => setActiva(pestana.id)}
                 className={cn(
                   'whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold sm:px-5 sm:text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-torneo-accent',
@@ -49,7 +65,7 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
               >
                 {pestana.titulo}
                 {pestana.enJuego && (
-                  <span className={cn('ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle', seleccionada ? 'bg-torneo-primary-dark' : 'bg-torneo-accent')} aria-label="en juego" />
+                  <><span className={cn('ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle', seleccionada ? 'bg-torneo-primary-dark' : 'bg-torneo-accent')} aria-hidden="true" /><span className="sr-only"> (en juego)</span></>
                 )}
               </button>
             )
@@ -58,7 +74,7 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
       </div>
 
       {/* key: el panel entra suave al cambiar de pestaña (sin movimiento si se pidió reducirlo) */}
-      <div role="tabpanel" key={activa} className="panel-entrar">
+      <div role="tabpanel" id="panel-tablas" aria-labelledby={`pestana-${activa}`} tabIndex={0} key={activa} className="panel-entrar outline-none">
         {pestanaActiva?.tabla && (
           <TablaSimple
             titulo={pestanaActiva.tabla.titulo}
