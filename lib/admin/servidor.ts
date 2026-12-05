@@ -87,7 +87,8 @@ export function refrescarSitio() {
 export async function ejecutar<T>(
   rol: Rol,
   fn: (supabase: SupabaseClient, admin: AdminActual) => Promise<T>,
-  opciones: { contexto?: ContextoError; refrescar?: boolean } = {}
+  // lectura: la acción solo lee (una URL firmada, lo que se pierde al borrar): no refresca nada
+  opciones: { contexto?: ContextoError; refrescar?: boolean; lectura?: boolean } = {}
 ): Promise<Resultado<T>> {
   const admin = await getAdminActual()
   if (!admin) return { ok: false, error: 'Tu sesión venció. Volvé a entrar al panel.' }
@@ -96,7 +97,8 @@ export async function ejecutar<T>(
   try {
     const supabase = await createSessionClient()
     const data = await fn(supabase, admin)
-    if (opciones.refrescar !== false) refrescarSitio()
+    if (opciones.lectura) { /* nada que refrescar */ }
+    else if (opciones.refrescar !== false) refrescarSitio()
     else refresh()
     return { ok: true, data }
   } catch (error) {

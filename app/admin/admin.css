@@ -266,3 +266,9 @@
   .adm .spin { animation-duration: 2s }
   .adm .barra-carga::before { animation: none; width: 100%; opacity: .7 }
 }
+
+/* Zona de peligro del formulario de torneo (T2) */
+.adm .peligro { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--crit) 45%, var(--line)); border-radius: 10px;
+  background: color-mix(in srgb, var(--crit) 6%, var(--surface)) }
+.adm .peligro > div { flex: 1 1 220px; color: var(--crit) }

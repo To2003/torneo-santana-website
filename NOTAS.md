@@ -4,13 +4,21 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T2: borrar torneos.
+Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T5: días y horarios por torneo.
 
 ## Próximo paso
-T2 → T5 → T6 → T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
+T5 → T6 → T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
 MANUAL-ADMIN.md, capturas, push).
 
 ## Hecho
+- T2 ✔ Borrar torneos: "Zona de peligro" al final del formulario del torneo.
+  Antes de confirmar llama `info_borrado_torneo(p_id)` y muestra qué se pierde
+  (normalizador con 3 tests en `lib/admin/borrado.ts`: la forma exacta de lo
+  que devuelve no se pudo leer con anon). Avisa por cada torneo que arrastra
+  sus puntos (lo que diga la base + `hereda_de` del panel). Confirmación
+  escribiendo el nombre (revisada también en el servidor). Si la base lo
+  rechaza (pagos), muestra el mensaje y ofrece "Ocultar del sitio". Verificado
+  en la vista previa con datos de ejemplo. **Sin probar contra la base.**
 - T1 ✔ El panel nunca queda congelado. Un solo mecanismo (`useAccion` en
   `components/admin/ui.tsx`): cada acción corre en una transición de React y
   el botón queda "trabajando" (deshabilitado, spinner y gerundio: Guardando…,

@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { PantallaTorneos, TorneoAdmin } from '@/lib/admin/datos'
 import { Encabezado } from '@/components/admin/shell'
-import { Boton, Campo, Escudo, Interruptor, InterruptorAccion, Modal, Pill, Tarjeta, Vacio, useAccion } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Esqueleto, Interruptor, InterruptorAccion, Modal, Pill, Tarjeta, Vacio, useAccion } from '@/components/admin/ui'
+import { normalizarInfoBorrado, type InfoBorrado } from '@/lib/admin/borrado'
 import {
-  armarCopas, cambiarBanderaTorneo, cambiarZonaInscripcion, crearEquipoEInscribir, crearTorneo,
+  armarCopas, borrarTorneo, cambiarBanderaTorneo, infoBorradoTorneo, cambiarZonaInscripcion, crearEquipoEInscribir, crearTorneo,
   editarTorneo, guardarPalmares, inscribirEquipo, quitarInscripcion, type DatosTorneo,
 } from '@/app/admin/(panel)/torneos/acciones'
 import { EditorFixture } from './editor-fixture'
@@ -100,7 +101,7 @@ export function TorneosPantalla(props: PantallaTorneos & { soloLectura?: boolean
       </div>
 
       {dialogo?.tipo === 'torneo' && (
-        <FormTorneo torneo={dialogo.torneo} torneos={torneos} onCerrar={() => setDialogo(null)} guardando={ocupado('torneo')}
+        <FormTorneo torneo={dialogo.torneo} torneos={torneos} onCerrar={() => setDialogo(null)} guardando={ocupado('torneo')} soloLectura={props.soloLectura}
           onGuardar={d => correr('torneo',
             () => (dialogo.torneo ? editarTorneo(dialogo.torneo.id, d) : crearTorneo(d)),
             { ok: dialogo.torneo ? 'Torneo guardado' : `${d.nombre} creado`, alTerminar: () => setDialogo(null) }
@@ -118,8 +119,8 @@ type Acc = ReturnType<typeof useAccion>
 
 // --- Formulario de torneo -------------------------------------------------------------
 
-function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando }: {
-  torneo?: TorneoAdmin; torneos: TorneoAdmin[]; onCerrar: () => void; onGuardar: (d: DatosTorneo) => void; guardando: boolean
+function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando, soloLectura }: {
+  torneo?: TorneoAdmin; torneos: TorneoAdmin[]; onCerrar: () => void; onGuardar: (d: DatosTorneo) => void; guardando: boolean; soloLectura?: boolean
 }) {
   const grupos = [...new Set(torneos.map(t => t.grupo))]
   const anio = new Date().getFullYear()
@@ -180,7 +181,91 @@ function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando }: {
           <span className="tog"><Interruptor activo={d.visible} etiqueta="Visible en el sitio" onCambio={v => set('visible', v)} /> Visible en el sitio</span>
         </div>
         <p className="hint" style={{ margin: 0 }}>Un torneo terminado queda “no activo” y visible, como toda la temporada 2026.</p>
+        {torneo && <ZonaPeligro torneo={torneo} torneos={torneos} soloLectura={soloLectura} onBorrado={onCerrar} />}
       </div>
+    </Modal>
+  )
+}
+
+// --- Borrar un torneo (T2) -------------------------------------------------------------
+
+function ZonaPeligro({ torneo, torneos, soloLectura, onBorrado }: { torneo: TorneoAdmin; torneos: TorneoAdmin[]; soloLectura?: boolean; onBorrado: () => void }) {
+  const [abierto, setAbierto] = useState(false)
+  return (
+    <div className="peligro">
+      <div>
+        <b>Zona de peligro</b>
+        <span className="hint" style={{ margin: 0, display: 'block' }}>Borrar el torneo borra sus fechas, partidos, inscripciones y todo lo que cuelga de él. No se puede deshacer.</span>
+      </div>
+      <Boton variante="danger" className="fijo" onClick={() => setAbierto(true)}>Borrar torneo</Boton>
+      {abierto && <BorrarTorneo torneo={torneo} torneos={torneos} soloLectura={soloLectura} onCerrar={() => setAbierto(false)} onBorrado={onBorrado} />}
+    </div>
+  )
+}
+
+// Ejemplo para la vista previa (sin sesión no se puede leer info_borrado_torneo)
+const INFO_EJEMPLO = { fechas: 14, partidos_jugados: 50, inscripciones: 16, sanciones: 1, palmares: 0, cargos: 0, pagos: 0 }
+
+function BorrarTorneo({ torneo, torneos, soloLectura, onCerrar, onBorrado }: {
+  torneo: TorneoAdmin; torneos: TorneoAdmin[]; soloLectura?: boolean; onCerrar: () => void; onBorrado: () => void
+}) {
+  const { correr, ocupado, pendiente } = useAccion(soloLectura)
+  const [info, setInfo] = useState<InfoBorrado | 'cargando' | { error: string }>('cargando')
+  const [escrito, setEscrito] = useState('')
+  const [fallo, setFallo] = useState<string | null>(null)
+
+  useEffect(() => {
+    let vivo = true
+    const pedir = soloLectura
+      ? new Promise<{ ok: true; data: unknown }>(ok => setTimeout(() => ok({ ok: true, data: INFO_EJEMPLO }), 600))
+      : infoBorradoTorneo(torneo.id).catch(() => ({ ok: false as const, error: 'No se pudo conectar con el servidor.' }))
+    pedir.then(r => { if (vivo) setInfo(r.ok ? normalizarInfoBorrado(r.data) : { error: r.error }) })
+    return () => { vivo = false }
+  }, [torneo.id, soloLectura])
+
+  const cargado = info !== 'cargando' && !('error' in info) ? info : null
+  // Los que arrastran sus puntos: lo que diga la base y, por las dudas, lo que sabe el panel
+  const herederos = [...new Set([...(cargado?.herederos ?? []), ...torneos.filter(t => t.hereda_de === torneo.id).map(t => t.nombre)])]
+  const coincide = escrito.trim().toLowerCase() === torneo.nombre.trim().toLowerCase()
+  const bloqueadoPorPagos = !!cargado?.tienePagos || !!fallo
+
+  return (
+    <Modal abierto titulo={`Borrar ${torneo.nombre}`} onCerrar={onCerrar}
+      pie={<>
+        <Boton onClick={onCerrar} disabled={pendiente}>Cancelar</Boton>
+        {bloqueadoPorPagos && torneo.visible && (
+          <Boton variante="pri" cargando={ocupado('ocultar')} trabajando="Ocultando…"
+            onClick={() => correr('ocultar', () => cambiarBanderaTorneo(torneo.id, 'visible', false), { ok: `${torneo.nombre} oculto del sitio`, alTerminar: onCerrar })}>
+            Ocultar del sitio
+          </Boton>
+        )}
+        <Boton variante="danger" disabled={!coincide || !cargado} cargando={ocupado('borrar')} trabajando="Borrando…"
+          onClick={() => { setFallo(null); correr('borrar', () => borrarTorneo(torneo.id, escrito), { ok: `${torneo.nombre} borrado`, alTerminar: onBorrado, alFallar: setFallo }) }}>
+          Borrar para siempre
+        </Boton>
+      </>}>
+      {info === 'cargando' && <><p className="hint" role="status">Revisando qué se pierde…</p><Esqueleto lineas={3} /></>}
+      {info !== 'cargando' && 'error' in info && <div className="warnbox" style={{ marginTop: 0 }}>No se pudo ver qué se pierde: {info.error}</div>}
+      {cargado && (
+        <>
+          <p style={{ margin: '0 0 6px' }}>{cargado.items.length ? 'Se pierde para siempre:' : 'El torneo está vacío: no tiene fechas, equipos ni resultados.'}</p>
+          {cargado.items.length > 0 && (
+            <ul style={{ margin: '0 0 10px', paddingLeft: 20 }}>
+              {cargado.items.map(i => <li key={i.clave}><b>{i.cantidad.toLocaleString('es-AR')}</b> {i.etiqueta}</li>)}
+            </ul>
+          )}
+        </>
+      )}
+      {herederos.map(h => (
+        <div key={h} className="warnbox" style={{ marginTop: 0, marginBottom: 8 }}>Las tablas de <b>{h}</b> dejan de arrastrar los puntos de este torneo.</div>
+      ))}
+      {cargado?.tienePagos && (
+        <div className="warnbox" style={{ marginTop: 0, marginBottom: 8 }}>Este torneo tiene pagos registrados: la base no deja borrarlo para no perder la plata cargada. Podés ocultarlo del sitio.</div>
+      )}
+      {fallo && <div className="warnbox" role="alert" style={{ marginTop: 0, marginBottom: 8 }}>{fallo}{torneo.visible ? ' Si querés que no se vea, ocultalo del sitio.' : ''}</div>}
+      <Campo etiqueta={<>Para confirmar, escribí <b style={{ color: 'var(--ink)' }}>{torneo.nombre}</b></>}>
+        <input value={escrito} onChange={e => setEscrito(e.target.value)} autoComplete="off" spellCheck={false} />
+      </Campo>
     </Modal>
   )
 }

@@ -30,12 +30,15 @@ export interface TorneoAdmin {
   pts_g21: number
   pts_p12: number
   pts_p02: number
+  categoria: string | null
+  // Configuración de playoff (jsonb, SQL 13); null si el torneo no tiene
+  playoff: Record<string, unknown> | null
 }
 
 export async function getTorneos(sb: SupabaseClient): Promise<TorneoAdmin[]> {
   return datos<TorneoAdmin[]>(
     await sb.from('torneos')
-      .select('id, nombre, grupo, tipo, temporada, activo, visible, orden, hereda_de, pts_g20, pts_g21, pts_p12, pts_p02')
+      .select('id, nombre, grupo, tipo, temporada, activo, visible, orden, hereda_de, pts_g20, pts_g21, pts_p12, pts_p02, categoria, playoff')
       .order('temporada', { ascending: false })
       .order('grupo')
       .order('orden'),

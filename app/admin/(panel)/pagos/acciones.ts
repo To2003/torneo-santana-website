@@ -19,7 +19,7 @@ export async function verArchivo(path: string): Promise<Resultado<string>> {
     const { data, error } = await sb.storage.from(BUCKET_COMPROBANTES).createSignedUrl(rutaDentroDelBucket(path), 60)
     if (error || !data) throw error ?? new ErrorParaUsuario('No se encontró el archivo.')
     return data.signedUrl
-  }, { refrescar: false })
+  }, { lectura: true })
 }
 
 export async function aprobarComprobante(id: number, cargoIds: number[] | null): Promise<Resultado> {

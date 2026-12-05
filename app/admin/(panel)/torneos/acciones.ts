@@ -51,6 +51,26 @@ export async function editarTorneo(id: number, d: DatosTorneo): Promise<Resultad
   }, { contexto: { duplicado: 'Ya hay un torneo con ese nombre.' } })
 }
 
+// --- Borrar un torneo (T2): primero ver qué se pierde, después borrar -------------
+
+export async function infoBorradoTorneo(id: number): Promise<Resultado<unknown>> {
+  return ejecutar('admin', async sb => sinError(await sb.rpc('info_borrado_torneo', { p_id: id })), { lectura: true })
+}
+
+export async function borrarTorneo(id: number, nombreEscrito: string): Promise<Resultado> {
+  return ejecutar('admin', async sb => {
+    // Defensa extra: la confirmación con el nombre también se revisa acá
+    const { data } = await sb.from('torneos').select('nombre').eq('id', id).maybeSingle()
+    if (!data) throw new ErrorParaUsuario('Ese torneo ya no existe.')
+    if ((data as { nombre: string }).nombre.trim().toLowerCase() !== nombreEscrito.trim().toLowerCase()) {
+      throw new ErrorParaUsuario('El nombre escrito no coincide con el del torneo.')
+    }
+    // Si tiene pagos, la función lo rechaza con su propio mensaje (P0001): se muestra tal cual
+    sinError(await sb.rpc('borrar_torneo', { p_id: id }))
+    return null
+  }, { contexto: { enUso: 'No se puede borrar: tiene datos que se usan en otro lado (por ejemplo pagos). Podés ocultarlo del sitio.' } })
+}
+
 export async function cambiarBanderaTorneo(id: number, bandera: 'activo' | 'visible', valor: boolean): Promise<Resultado> {
   return ejecutar('admin', async sb => {
     sinError(await sb.from('torneos').update({ [bandera]: valor }).eq('id', id))
