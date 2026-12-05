@@ -198,4 +198,7 @@ export function useAvisos(): ContextoAvisos {
 
 // --- Formato -----------------------------------------------------------------------
 
-export const pesos = (n: number | null | undefined) => '$' + Math.round(Number(n ?? 0)).toLocaleString('es-AR')
+export const pesos = (n: number | null | undefined) => {
+  const v = Math.round(Number(n ?? 0))
+  return (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('es-AR')
+}

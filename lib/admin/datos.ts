@@ -343,3 +343,56 @@ export async function getPantallaSanciones(sb: SupabaseClient, torneoId?: number
   ])
   return { ...base, sanciones: datos<SancionAdmin[]>(sancionesRes, 'las sanciones') }
 }
+
+// --- Plata -------------------------------------------------------------------------
+
+export interface DeudaEquipo { equipo_id: number; equipo: string; cargado: number; pagado: number; saldo: number; comprobantes_pendientes: number }
+export interface ComprobanteAdmin { id: number; equipo_id: number; creado_en: string; monto: number; metodo: string | null; nota: string | null; estado: string | null; revisado_en: string | null; archivo_path: string | null; fecha_pago: string | null; motivo_rechazo: string | null }
+export interface CargoAdmin { id: number; equipo_id: number; torneo_id: number | null; creado_en: string; monto: number; concepto_id: number | null; periodo: string | null; vence_el: string | null }
+export interface PagoAdmin { id: number; creado_en: string; fecha: string | null; monto: number; metodo: string | null; nota: string | null; cargo_id: number | null; referencia: string | null }
+export interface ConceptoAdmin { id: number; nombre: string; activo: boolean; monto_sugerido: number | null }
+export interface GastoAdmin { id: number; torneo_id: number | null; fecha: string | null; monto: number; categoria: string | null; descripcion: string | null; comprobante_url: string | null }
+export interface ItemInventario { id: number; item: string; cantidad: number | null; nota: string | null; estado: string | null }
+export interface TokenEquipo { equipo_id: number; token: string; creado_en: string }
+
+export interface PantallaPlata {
+  torneos: TorneoAdmin[]
+  equipos: EquipoAdmin[]
+  deudas: DeudaEquipo[]
+  comprobantes: ComprobanteAdmin[]
+  cargos: CargoAdmin[]
+  pagos: PagoAdmin[]
+  conceptos: ConceptoAdmin[]
+  gastos: GastoAdmin[]
+  inventario: ItemInventario[]
+  tokens: TokenEquipo[]
+  datosPago: Record<string, unknown>
+}
+
+export async function getPantallaPlata(sb: SupabaseClient): Promise<PantallaPlata> {
+  const [torneos, equipos, deudas, comprobantes, cargos, pagos, conceptos, gastos, inventario, tokens, datosPago] = await Promise.all([
+    getTorneos(sb),
+    getEquiposAdmin(sb),
+    sb.from('v_deuda_equipos').select('equipo_id, equipo, cargado, pagado, saldo, comprobantes_pendientes').order('equipo'),
+    sb.from('comprobantes').select('id, equipo_id, creado_en, monto, metodo, nota, estado, revisado_en, archivo_path, fecha_pago, motivo_rechazo').order('creado_en', { ascending: false }).limit(300),
+    sb.from('cargos').select('id, equipo_id, torneo_id, creado_en, monto, concepto_id, periodo, vence_el').order('creado_en'),
+    sb.from('pagos').select('id, creado_en, fecha, monto, metodo, nota, cargo_id, referencia').order('creado_en', { ascending: false }),
+    sb.from('conceptos').select('id, nombre, activo, monto_sugerido').order('nombre'),
+    sb.from('gastos').select('id, torneo_id, fecha, monto, categoria, descripcion, comprobante_url').order('fecha', { ascending: false }),
+    sb.from('inventario').select('id, item, cantidad, nota, estado').order('item'),
+    sb.from('equipo_tokens').select('equipo_id, token, creado_en'),
+    sb.from('config_privada').select('valor').eq('clave', 'datos_pago').maybeSingle(),
+  ])
+  return {
+    torneos, equipos,
+    deudas: datos<DeudaEquipo[]>(deudas, 'la deuda de los equipos'),
+    comprobantes: datos<ComprobanteAdmin[]>(comprobantes, 'los comprobantes'),
+    cargos: datos<CargoAdmin[]>(cargos, 'los cargos'),
+    pagos: datos<PagoAdmin[]>(pagos, 'los pagos'),
+    conceptos: datos<ConceptoAdmin[]>(conceptos, 'los conceptos'),
+    gastos: datos<GastoAdmin[]>(gastos, 'los gastos'),
+    inventario: datos<ItemInventario[]>(inventario, 'el inventario'),
+    tokens: datos<TokenEquipo[]>(tokens, 'los links de los equipos'),
+    datosPago: ((datos<{ valor: Record<string, unknown> } | null>(datosPago, 'los datos de pago') as { valor?: Record<string, unknown> } | null)?.valor ?? {}) as Record<string, unknown>,
+  }
+}

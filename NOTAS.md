@@ -4,14 +4,26 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F5 · Plata: cargos, comprobantes y la página del capitán.
+F6 · Sponsors, tienda, Instagram, palmarés, ajustes.
 
 ## Próximo paso
-F5: /admin/pagos (resumen v_deuda_equipos, bandeja de comprobantes con URL firmada,
-aprobar/rechazar, registrar pago, generar cargos, conceptos, links por equipo,
-datos de pago, gastos, inventario). La página del capitán ya está.
+F6: /admin/sponsors (ABM, logo, vigencia, vista previa, stats de v_sponsor_stats),
+sponsors en el sitio (vip bajo el hero + pop-up, banner entre secciones, tira al pie,
+sponsor_click), /admin/tienda (productos e Instagram con imagen, fuente_* sin
+tocar), estrellas de palmarés en tablas y fichas, /admin/ajustes.
 
 ## Hecho
+- F5 ✔ /admin/pagos (solo admin), en pestañas: resumen (totales, por método,
+  cuenta por equipo de v_deuda_equipos con los que tienen comprobantes en
+  revisión marcados), comprobantes (ver con URL firmada de 60 s, aprobar
+  eligiendo cuotas o "las más viejas primero", rechazar con motivo obligatorio,
+  aviso si el monto supera la deuda), registrar pago directo, generar cuotas
+  (monto sin valor por defecto) y conceptos, links por equipo (crear, copiar,
+  WhatsApp con texto armado, cambiar con confirmación), gastos (con comprobante
+  opcional en el bucket privado), inventario y datos de pago (se fusionan con lo
+  que ya hubiera en config_privada). Borde de error del panel en castellano.
+  Verificado con vista previa de datos de ejemplo en el celular. **No probado
+  contra la base** (todo es privado: necesita sesión de admin).
 - F5 (capitán) ✔ `/equipo/[token]`: token con forma inválida o que `token_valido`
   rechaza → el mismo 404 genérico en castellano (nuevo `app/not-found.tsx`);
   noindex + no-referrer + no-store verificados por cabecera; sin analytics; saldo,
@@ -74,6 +86,12 @@ datos de pago, gastos, inventario). La página del capitán ya está.
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- Plata en pestañas dentro de una sola pantalla ("Pagos y gastos", nombre del
+  prototipo). Cuentas y comprobantes como renglones (no tabla) para que en el
+  celular se vean el saldo y los botones sin deslizar.
+- Token nuevo de equipo: 32 caracteres base64url (`crypto.randomBytes(24)`).
+- Comprobante de un gasto: bucket privado `comprobantes`, ruta `gastos/<uuid>`,
+  guardado como `comprobantes/gastos/<uuid>.<ext>` en `gastos.comprobante_url`.
 - Plata: valores asumidos en `lib/plata/esquema.ts` (único lugar): método
   `transferencia`/`efectivo`; estado de comprobante se interpreta tolerante
   (aprob*, rechaz*, el resto "en revisión"); `p_archivo` va SIN el prefijo del

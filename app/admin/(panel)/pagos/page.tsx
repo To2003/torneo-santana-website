@@ -1,16 +1,13 @@
-import { Encabezado } from '@/components/admin/shell'
 import { exigirRol } from '@/lib/admin/servidor'
+import { getPantallaPlata } from '@/lib/admin/datos'
+import { createSessionClient } from '@/lib/supabase/sesion'
+import { PlataPantalla } from '@/components/admin/pagos/plata-pantalla'
 
 export const metadata = { title: 'Pagos y gastos · Panel' }
 
-export default async function Pagina() {
+// Solo rol admin: el rol "resultados" no ve plata
+export default async function PagosPage() {
   await exigirRol('admin')
-  return (
-    <>
-      <Encabezado titulo="Pagos y gastos" />
-      <div className="wrap">
-        <div className="card"><div className="body"><p className="hint" style={{ margin: 0 }}>Esta pantalla todavía no está lista.</p></div></div>
-      </div>
-    </>
-  )
+  const datos = await getPantallaPlata(await createSessionClient())
+  return <PlataPantalla {...datos} />
 }

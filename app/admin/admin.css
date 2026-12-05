@@ -233,3 +233,17 @@
 .adm .big-num { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2 }
 .adm .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 .adm .acciones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }
+
+/* Lista de renglones que se acomoda sola en el celular (cuentas, comprobantes) */
+.adm .filas > .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 2px; border-bottom: 1px solid var(--line) }
+.adm .filas > .fila:last-child { border-bottom: 0 }
+.adm .fila .principal { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 9px }
+.adm .fila .principal b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.adm .fila .detalle { display: block; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums }
+.adm .fila .monto { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap }
+.adm .fila .acciones { flex: 0 0 auto }
+.adm .fila.destacada { background: color-mix(in srgb, var(--gold) 12%, transparent); border-radius: 8px; padding-inline: 8px }
+@media (max-width: 600px) {
+  .adm .fila .acciones { flex: 1 1 100%; justify-content: stretch }
+  .adm .fila .acciones > .btn { flex: 1 1 0 }
+}

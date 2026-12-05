@@ -7,6 +7,8 @@ import { TorneosPantalla } from '@/components/admin/torneos/torneos-pantalla'
 import { EquiposPantalla } from '@/components/admin/equipos/equipos-pantalla'
 import { JugadoresPantalla } from '@/components/admin/jugadores/jugadores-pantalla'
 import { SancionesPantalla } from '@/components/admin/sanciones/sanciones-pantalla'
+import { PlataPantalla } from '@/components/admin/pagos/plata-pantalla'
+import { getEquiposAdmin, getTorneos } from '@/lib/admin/datos'
 
 // VISTA PREVIA LOCAL del panel, para revisar pantallas sin una sesión de admin.
 // - Solo existe si el servidor corre con ADMIN_VISTA_PREVIA=1 (en Vercel no
@@ -37,6 +39,31 @@ export default async function VistaPrevia({ params, searchParams }: {
   } else if (pantalla === 'sanciones') {
     const datos = await getPantallaSanciones(sb, sp.torneo ? Number(sp.torneo) : undefined)
     contenido = <SancionesPantalla key={datos.torneo?.id} {...datos} soloLectura rutaBase="/admin/vista-previa/sanciones" />
+  } else if (pantalla === 'pagos') {
+    // Plata es privada: la clave anon no la lee. Datos de EJEMPLO inventados.
+    const [torneos, equipos] = await Promise.all([getTorneos(sb), getEquiposAdmin(sb)])
+    const [a, b, c] = equipos
+    contenido = <PlataPantalla soloLectura torneos={torneos} equipos={equipos}
+      deudas={[
+        { equipo_id: a.id, equipo: a.nombre, cargado: 100000, pagado: 50000, saldo: 50000, comprobantes_pendientes: 1 },
+        { equipo_id: b.id, equipo: b.nombre, cargado: 100000, pagado: 100000, saldo: 0, comprobantes_pendientes: 0 },
+        { equipo_id: c.id, equipo: c.nombre, cargado: 100000, pagado: 25000, saldo: 75000, comprobantes_pendientes: 0 },
+      ]}
+      comprobantes={[
+        { id: 1, equipo_id: a.id, creado_en: '2026-12-01T20:00:00Z', monto: 25000, metodo: 'transferencia', nota: 'Fecha 9', estado: 'pendiente', revisado_en: null, archivo_path: null, fecha_pago: '2026-12-01', motivo_rechazo: null },
+        { id: 2, equipo_id: c.id, creado_en: '2026-11-25T20:00:00Z', monto: 25000, metodo: 'transferencia', nota: null, estado: 'rechazado', revisado_en: null, archivo_path: null, fecha_pago: '2026-11-25', motivo_rechazo: 'No se lee el monto' },
+      ]}
+      cargos={[
+        { id: 1, equipo_id: a.id, torneo_id: torneos[0]?.id ?? null, creado_en: '2026-11-01', monto: 50000, concepto_id: 1, periodo: 'Fecha 8', vence_el: '2026-11-23' },
+        { id: 2, equipo_id: a.id, torneo_id: torneos[0]?.id ?? null, creado_en: '2026-11-08', monto: 50000, concepto_id: 1, periodo: 'Fecha 9', vence_el: '2026-11-30' },
+      ]}
+      pagos={[{ id: 1, creado_en: '2026-11-20', fecha: '2026-11-20', monto: 50000, metodo: 'efectivo', nota: 'Recibió Chris', cargo_id: 1, referencia: null }]}
+      conceptos={[{ id: 1, nombre: 'Cuota por fecha (ejemplo)', activo: true, monto_sugerido: null }]}
+      gastos={[{ id: 1, torneo_id: null, fecha: '2026-11-24', monto: 85000, categoria: 'Cancha', descripcion: 'Alquiler (ejemplo)', comprobante_url: null }]}
+      inventario={[{ id: 1, item: 'Pelotas (ejemplo)', cantidad: 6, nota: null, estado: 'Bueno' }]}
+      tokens={[{ equipo_id: a.id, token: 'token-de-ejemplo', creado_en: '2026-11-01' }]}
+      datosPago={{}}
+    />
   } else {
     notFound()
   }
