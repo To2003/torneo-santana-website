@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { TablaSimple } from '@/components/shared/tabla-simple'
 import { LlaveView } from '@/components/llaves/llave-view'
@@ -17,6 +17,13 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
   const [activa, setActiva] = useState(inicial)
   const pestanaActiva = pestanas.find(p => p.id === activa)
 
+  // En el celular la pestaña en juego puede quedar fuera de la barra (hoy es la
+  // 5 de 6): al montar se la trae al centro. block: 'nearest' evita mover la página.
+  const pestanaInicialRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    pestanaInicialRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [])
+
   if (pestanas.length === 0) {
     return <p className="text-center italic text-white/70">Todavía no hay tablas para mostrar.</p>
   }
@@ -30,6 +37,7 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
             return (
               <button
                 key={pestana.id}
+                ref={pestana.id === inicial ? pestanaInicialRef : undefined}
                 type="button"
                 role="tab"
                 aria-selected={seleccionada}

@@ -1,5 +1,5 @@
 import { TablasTabs } from '@/components/tablas/tablas-tabs'
-import { getPestanasTablas } from '@/lib/datos'
+import { getNombreGrupoVisible, getPestanasTablas } from '@/lib/datos'
 
 export const metadata = {
   title: 'Tablas | Torneo Santana',
@@ -7,7 +7,7 @@ export const metadata = {
 }
 
 export default async function TablasPage() {
-  const pestanas = await getPestanasTablas()
+  const [pestanas, grupo] = await Promise.all([getPestanasTablas(), getNombreGrupoVisible()])
 
   return (
     <div className="min-h-screen">
@@ -16,7 +16,7 @@ export default async function TablasPage() {
           <h1 className="text-4xl font-black uppercase tracking-tight text-white md:text-5xl">
             Tablas <span className="text-torneo-accent">del Torneo</span>
           </h1>
-          <p className="mt-4 text-lg text-white/70">Zonas, Copa de Oro/Plata, Playoff y Playout</p>
+          {grupo && <p className="mt-4 text-lg text-white/70">{grupo}</p>}
         </div>
       </section>
 

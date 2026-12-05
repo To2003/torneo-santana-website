@@ -92,6 +92,22 @@ const getGrupoVisible = cache(async (): Promise<GrupoVisible> => {
 // Las copas son las de orden mayor a 1.
 const esFaseInicial = (t: TorneoFila) => t.orden === 1
 
+// Nombre del torneo para títulos y pestañas, sin la temporada al final: la
+// temporada se muestra una sola vez como subtítulo de la página. Solo se saca
+// si lo que termina el nombre es justo torneos.temporada ("Copa de Oro 2026"
+// -> "Copa de Oro"); cualquier otro nombre queda igual.
+function nombreCorto(torneo: TorneoFila): string {
+  const sinTemporada = torneo.nombre.replace(new RegExp(`\\s+${torneo.temporada}\\s*$`), '')
+  return sinTemporada || torneo.nombre
+}
+
+// Nombre del grupo que se está mostrando ("Temporada 2026", "Verano 2027"), para
+// el subtítulo de /tablas
+export async function getNombreGrupoVisible(): Promise<string | null> {
+  const { visibles } = await getGrupoVisible()
+  return visibles[0]?.grupo ?? null
+}
+
 // Estilo dorado o plateado de las copas, por el nombre del torneo
 function varianteDe(torneo: TorneoFila): TablaGrupo['variante'] {
   if (/\boro\b/i.test(torneo.nombre)) return 'oro'
@@ -271,7 +287,7 @@ async function getTablasDeTorneos(torneos: TorneoFila[], todos: TorneoFila[]): P
 
     return zonas.map((zona): TablaGrupo => ({
       id: conZonas ? `${torneo.id}-${zona}` : String(torneo.id),
-      titulo: conZonas ? `${torneo.nombre} · Zona ${zona}` : torneo.nombre,
+      titulo: conZonas ? `${nombreCorto(torneo)} · Zona ${zona}` : nombreCorto(torneo),
       posiciones: delTorneo.filter(f => f.zona === zona).map(f => aPosicion(f, equipos)),
       corte,
       variante: varianteDe(torneo),
@@ -306,8 +322,8 @@ export const getPestanasTablas = cache(async (): Promise<PestanaTablas[]> => {
     const impar = tabla.length % 2 === 1
     return armarLlave(
       varianteDe(copa) === 'plata' ? 'playout' : 'playoff',
-      `Playoff · ${copa.nombre}`,
-      `Los ${tabla.length} de la ${copa.nombre}${impar ? '. El 1° pasa directo a semis' : ''}`,
+      `Playoff · ${nombreCorto(copa)}`,
+      `Los ${tabla.length} de la ${nombreCorto(copa)}${impar ? '. El 1° pasa directo a semis' : ''}`,
       tabla,
       partidosPlayoff.filter(p => p.torneoId === copa.id)
     )
