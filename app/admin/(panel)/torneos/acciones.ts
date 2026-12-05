@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ejecutar, ErrorParaUsuario, sinError, type Resultado } from '@/lib/admin/servidor'
+import { CATEGORIAS, DIAS, diaDeLaSemana, FRECUENCIAS, FRECUENCIA_QUINCENAL, normalizarHora, type HorarioTorneo, type Jornada } from '@/lib/horarios/esquema'
 
 // --- Torneos ------------------------------------------------------------------------
 
@@ -18,6 +19,7 @@ export interface DatosTorneo {
   pts_p02: number
   activo: boolean
   visible: boolean
+  categoria: string
 }
 
 function validarTorneo(d: DatosTorneo) {
@@ -25,6 +27,7 @@ function validarTorneo(d: DatosTorneo) {
   if (!d.grupo.trim()) throw new ErrorParaUsuario('Elegí con qué otros torneos se muestra (el grupo).')
   if (!Number.isInteger(d.temporada) || d.temporada < 2000 || d.temporada > 2100) throw new ErrorParaUsuario('La temporada tiene que ser un año, por ejemplo 2027.')
   if (!Number.isInteger(d.orden) || d.orden < 1) throw new ErrorParaUsuario('El orden empieza en 1 (la fase que arranca).')
+  if (!CATEGORIAS.some(c => c.valor === d.categoria)) throw new ErrorParaUsuario('Elegí la categoría: mixto, masculino o femenino.')
   for (const k of ['pts_g20', 'pts_g21', 'pts_p12', 'pts_p02'] as const) {
     if (!Number.isInteger(d[k]) || d[k] < 0) throw new ErrorParaUsuario('El puntaje tiene que ser un número entero, cero o más.')
   }
@@ -34,21 +37,58 @@ function limpiarTorneo(d: DatosTorneo) {
   return { ...d, nombre: d.nombre.trim(), grupo: d.grupo.trim() }
 }
 
-export async function crearTorneo(d: DatosTorneo): Promise<Resultado<number>> {
+export async function crearTorneo(d: DatosTorneo, horarios: HorarioTorneo[] = []): Promise<Resultado<number>> {
   return ejecutar('admin', async sb => {
     validarTorneo(d)
+    const filas = validarHorarios(horarios)
     const fila = sinError(await sb.from('torneos').insert(limpiarTorneo(d)).select('id').single()) as { id: number }
+    await reemplazarHorarios(sb, fila.id, filas)
     return fila.id
   }, { contexto: { duplicado: 'Ya hay un torneo con ese nombre.' } })
 }
 
-export async function editarTorneo(id: number, d: DatosTorneo): Promise<Resultado> {
+export async function editarTorneo(id: number, d: DatosTorneo, horarios?: HorarioTorneo[]): Promise<Resultado> {
   return ejecutar('admin', async sb => {
     validarTorneo(d)
     if (d.hereda_de === id) throw new ErrorParaUsuario('Un torneo no puede arrastrar los puntos de sí mismo.')
+    const filas = horarios ? validarHorarios(horarios) : null
     sinError(await sb.from('torneos').update(limpiarTorneo(d)).eq('id', id))
+    if (filas) await reemplazarHorarios(sb, id, filas)
     return null
   }, { contexto: { duplicado: 'Ya hay un torneo con ese nombre.' } })
+}
+
+// --- Días y horarios del torneo (T5) ---------------------------------------------------
+
+function validarHorarios(horarios: HorarioTorneo[]) {
+  return horarios.map((h, i) => {
+    const n = `Horario ${i + 1}`
+    if (!Number.isInteger(h.dia_semana) || h.dia_semana < 0 || h.dia_semana > 6) throw new ErrorParaUsuario(`${n}: elegí el día.`)
+    const hora = normalizarHora(h.hora)
+    if (!hora) throw new ErrorParaUsuario(`${n}: la hora tiene que ser como 13:30.`)
+    if (!FRECUENCIAS.some(f => f.valor === h.frecuencia)) throw new ErrorParaUsuario(`${n}: elegí cada cuánto se juega.`)
+    if (h.frecuencia === FRECUENCIA_QUINCENAL) {
+      if (!h.desde_el) throw new ErrorParaUsuario(`${n}: si es semana por medio, poné a partir de qué fecha.`)
+      if (diaDeLaSemana(h.desde_el) !== h.dia_semana) throw new ErrorParaUsuario(`${n}: la fecha de arranque tiene que ser un ${DIAS[h.dia_semana]}.`)
+    }
+    return { dia_semana: h.dia_semana, hora, lugar: h.lugar?.trim() || null, frecuencia: h.frecuencia, desde_el: h.desde_el || null, hasta_el: h.hasta_el || null, nota: h.nota?.trim() || null }
+  })
+}
+
+// Se reemplazan todos los horarios del torneo por los del formulario
+async function reemplazarHorarios(sb: SupabaseClient, torneoId: number, filas: ReturnType<typeof validarHorarios>) {
+  sinError(await sb.from('horarios_torneo').delete().eq('torneo_id', torneoId))
+  if (filas.length) sinError(await sb.from('horarios_torneo').insert(filas.map(f => ({ ...f, torneo_id: torneoId }))))
+}
+
+// Los días de juego que calcula la base para un torneo (vista previa del panel)
+export async function jornadasDelTorneo(torneoId: number, desde: string, hasta: string): Promise<Resultado<Jornada[]>> {
+  return ejecutar('admin', async sb => (sinError(await sb.rpc('jornadas_entre', { p_torneo: torneoId, p_desde: desde, p_hasta: hasta })) ?? []) as Jornada[], { lectura: true })
+}
+
+// Días sugeridos para las fechas nuevas del fixture
+export async function fechasSugeridas(torneoId: number, cuantas: number, desde: string): Promise<Resultado<unknown>> {
+  return ejecutar('admin', async sb => sinError(await sb.rpc('fechas_sugeridas', { p_torneo: torneoId, p_cuantas: cuantas, p_desde: desde })), { lectura: true })
 }
 
 // --- Borrar un torneo (T2): primero ver qué se pierde, después borrar -------------
@@ -186,6 +226,8 @@ export interface PartidoEditado {
 export interface FechaEditada {
   id?: number
   numero: number
+  // Día de juego (fechas.dia): sugerido por fechas_sugeridas, editable
+  dia?: string | null
   partidos: PartidoEditado[]
 }
 
@@ -221,11 +263,11 @@ export async function guardarFixture(entrada: {
       for (const f of fechas) {
         let fechaId = reemplazar ? undefined : f.id
         if (fechaId === undefined) {
-          const nueva = sinError(await sb.from('fechas').insert({ torneo_id: torneoId, numero: f.numero, fase }).select('id').single()) as { id: number }
+          const nueva = sinError(await sb.from('fechas').insert({ torneo_id: torneoId, numero: f.numero, fase, dia: f.dia || null }).select('id').single()) as { id: number }
           fechaId = nueva.id
           creadas.push(fechaId)
         } else {
-          sinError(await sb.from('fechas').update({ numero: f.numero }).eq('id', fechaId))
+          sinError(await sb.from('fechas').update(f.dia !== undefined ? { numero: f.numero, dia: f.dia || null } : { numero: f.numero }).eq('id', fechaId))
         }
 
         const nuevos = []
@@ -252,6 +294,7 @@ function validarFixture(fechas: FechaEditada[]) {
   const numeros = new Set<number>()
   for (const f of fechas) {
     if (!Number.isInteger(f.numero) || f.numero < 1) throw new ErrorParaUsuario('Cada fecha tiene que tener un número, desde 1.')
+    if (f.dia && !/^\d{4}-\d{2}-\d{2}$/.test(f.dia)) throw new ErrorParaUsuario(`Fecha ${f.numero}: el día no es una fecha válida.`)
     if (numeros.has(f.numero)) throw new ErrorParaUsuario(`La fecha ${f.numero} está repetida.`)
     numeros.add(f.numero)
     const jugando = new Set<number>()

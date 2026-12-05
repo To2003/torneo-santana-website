@@ -7,16 +7,17 @@ import {
   type FechaGenerada,
 } from '@/lib/fixture/generar'
 import { Boton, Campo, Modal, Pill, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
-import { guardarFixture } from '@/app/admin/(panel)/torneos/acciones'
+import { fechasSugeridas, guardarFixture } from '@/app/admin/(panel)/torneos/acciones'
+import { calcularJornadas, fechaCortaConDia, fechasDeFilas } from '@/lib/horarios/esquema'
 
 interface PartidoEd { key: string; id?: number; local: number; visitante: number | null; horario: string; tieneResultado: boolean }
-interface FechaEd { key: string; id?: number; numero: number; fase: string; partidos: PartidoEd[] }
+interface FechaEd { key: string; id?: number; numero: number; fase: string; dia: string; partidos: PartidoEd[] }
 type Tipo = 'liga' | 'copa' | 'playoff'
 
 let contador = 0
 const nuevaClave = () => `n${++contador}`
 
-export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones, equipos, posiciones, soloLectura, onCerrar }:
+export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones, equipos, posiciones, horarios, soloLectura, onCerrar }:
   PantallaTorneos & { torneo: TorneoAdmin; soloLectura?: boolean; onCerrar: () => void }) {
   const { toast } = useAvisos()
   const { correr, pendiente } = useAccion(soloLectura)
@@ -30,7 +31,7 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
   const actuales: FechaEd[] = useMemo(() => fechas
     .filter(f => f.torneo_id === torneo.id)
     .map(f => ({
-      key: `f${f.id}`, id: f.id, numero: f.numero, fase: f.fase ?? 'regular',
+      key: `f${f.id}`, id: f.id, numero: f.numero, fase: f.fase ?? 'regular', dia: f.dia ?? '',
       partidos: partidos.filter(p => p.fecha_id === f.id).map(p => ({
         key: `p${p.id}`, id: p.id, local: p.local_id, visitante: p.visitante_id,
         horario: p.horario ? p.horario.slice(0, 5) : '', tieneResultado: p.sets_local !== null,
@@ -69,7 +70,20 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
   const existentesDeLaFase = actuales.filter(f => (f.fase === 'playoff') === (faseGenerada === 'playoff'))
   const conResultado = existentesDeLaFase.flatMap(f => f.partidos).filter(p => p.tieneResultado).length
 
-  function generar() {
+  const [calculando, setCalculando] = useState(false)
+
+  // Días de juego para las fechas nuevas: los sugiere la base según los
+  // horarios del torneo (fechas_sugeridas). Sin horarios cargados quedan vacíos.
+  async function diasSugeridos(cuantas: number): Promise<string[]> {
+    const hoy = new Date().toISOString().slice(0, 10)
+    const locales = () => calcularJornadas(horarios.filter(h => h.torneo_id === torneo.id), hoy, cuantas).map(j => j.dia)
+    if (soloLectura) return locales()
+    const r = await fechasSugeridas(torneo.id, cuantas, hoy).catch(() => null)
+    if (r?.ok) return fechasDeFilas(r.data)
+    return locales()
+  }
+
+  async function generar() {
     let base: FechaGenerada[] = []
     const ids = inscriptos.map(i => i.equipo_id)
     if (ids.length < 2) return toast('Inscribí al menos dos equipos en el torneo (botón Equipos).', 'mal')
@@ -101,11 +115,14 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
       base = [{ indice: 1, partidos: primeraRondaPlayoff(siembra) }]
     }
 
-    setGeneradas(base.map(f => {
+    setCalculando(true)
+    const dias = await diasSugeridos(base.length)
+    setCalculando(false)
+    setGeneradas(base.map((f, i) => {
       const horas = horariosPorDefecto(f.partidos.filter(p => p.visitante !== null).length, horaInicio)
       let h = 0
       return {
-        key: nuevaClave(), numero: desde + f.indice - 1, fase: faseGenerada,
+        key: nuevaClave(), numero: desde + f.indice - 1, fase: faseGenerada, dia: dias[i] ?? '',
         partidos: f.partidos.map(p => ({
           key: nuevaClave(), local: p.local, visitante: p.visitante,
           horario: p.visitante === null ? '' : horas[h++], tieneResultado: false,
@@ -145,7 +162,7 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
 
   function agregarFecha() {
     const numero = Math.max(desde - 1, ...lista.map(f => f.numero)) + 1
-    setLista(l => [...l, { key: nuevaClave(), numero, fase: modo === 'generar' ? faseGenerada : faseNuevas, partidos: [] }])
+    setLista(l => [...l, { key: nuevaClave(), numero, fase: modo === 'generar' ? faseGenerada : faseNuevas, dia: '', partidos: [] }])
   }
 
   function quitarFecha(f: FechaEd) {
@@ -175,7 +192,7 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
           reemplazar: reemplaza,
           partidosQuitados: i === 0 ? quitados : [],
           fechas: g.fechas.map(f => ({
-            id: f.id, numero: f.numero,
+            id: f.id, numero: f.numero, dia: f.dia || null,
             partidos: f.partidos.map(p => ({ id: p.id, local: p.local, visitante: p.visitante, horario: p.horario || null })),
           })),
         })
@@ -212,7 +229,7 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
             </Campo>
             <Campo etiqueta="Primera fecha N°" style={{ flex: '0 1 120px' }}><input type="number" min={1} inputMode="numeric" value={desde} onChange={e => setDesde(Number(e.target.value) || 1)} /></Campo>
             <Campo etiqueta="Arranca a las" style={{ flex: '0 1 110px' }}><input inputMode="numeric" placeholder="14:00" maxLength={5} value={horaInicio} onChange={e => setHoraInicio(e.target.value)} /></Campo>
-            <Boton className="fijo" onClick={generar}>Ver cómo queda</Boton>
+            <Boton className="fijo" onClick={generar} cargando={calculando} trabajando="Calculando días…">Ver cómo queda</Boton>
           </div>
           <p className="hint" style={{ marginTop: 8 }}>
             {inscriptos.length} equipos inscriptos{zonas.length ? ` · zonas: ${zonas.join(', ')}` : ''}.
@@ -251,6 +268,12 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
                   <input type="number" min={1} inputMode="numeric" value={f.numero} style={{ width: 80 }} aria-label="Número de fecha"
                     onChange={e => setLista(l => l.map(x => (x.key === f.key ? { ...x, numero: Number(e.target.value) || 1 } : x)))} />
                 </label>
+                <label className="fld fijo" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  Día
+                  <input type="date" value={f.dia} style={{ width: 150 }} aria-label={`Día de la fecha ${f.numero}`}
+                    onChange={e => setLista(l => l.map(x => (x.key === f.key ? { ...x, dia: e.target.value } : x)))} />
+                </label>
+                {f.dia && <span className="muted fijo" style={{ fontSize: 12.5 }}>{fechaCortaConDia(f.dia)}</span>}
                 {f.fase === 'playoff' && <Pill tipo="warnp" >PLAYOFF</Pill>}
                 <span style={{ flex: 1 }} />
                 <Boton chico className="fijo" onClick={() => agregarPartido(f.key)}>+ Partido</Boton>

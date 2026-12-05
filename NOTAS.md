@@ -4,13 +4,29 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T5: días y horarios por torneo.
+Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T6: pantalla de Playoffs.
 
 ## Próximo paso
-T5 → T6 → T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
+T6 → T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
 MANUAL-ADMIN.md, capturas, push).
 
 ## Hecho
+- T5 ✔ Días y horarios por torneo. Formulario del torneo: **Categoría** y
+  **Días y horarios** (filas: día, hora, lugar opcional, todas las semanas o
+  semana por medio con "a partir de"; si la fecha no cae en ese día avisa y
+  ofrece la más cercana). Se guardan reemplazando las filas de
+  `horarios_torneo` del torneo, en la misma acción que el torneo. Vista previa
+  de los próximos 6 días: **se calcula en el navegador** con lo que hay en el
+  formulario (para que se vea antes de guardar; `lib/horarios/esquema.ts`, 9
+  tests con el ejemplo del Verano), y con lo guardado se compara contra
+  `jornadas_entre` de la base: si no coinciden, avisa (delataría que el
+  supuesto de `dia_semana`/`frecuencia` está mal). Generador de fixture: cada
+  fecha nueva toma su día de `fechas_sugeridas` (se guarda en `fechas.dia`) y
+  se puede editar con un selector de fecha. Ajustes: "Horario de las fechas"
+  pasó a "Lugar y hora por defecto". `getProximasJornadas()` en `lib/datos.ts`
+  para la portada (el bloque va en el hero del rediseño). Probado en la vista
+  previa (Verano masculino: sáb 9/1, dom 17/1, sáb 23/1, dom 31/1…).
+  **Sin probar contra la base** (guardar, jornadas_entre, fechas_sugeridas).
 - T2 ✔ Borrar torneos: "Zona de peligro" al final del formulario del torneo.
   Antes de confirmar llama `info_borrado_torneo(p_id)` y muestra qué se pierde
   (normalizador con 3 tests en `lib/admin/borrado.ts`: la forma exacta de lo

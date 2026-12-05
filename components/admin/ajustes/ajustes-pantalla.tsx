@@ -64,8 +64,8 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
           ))}
         </Tarjeta>
 
-        <Tarjeta titulo="Horario de las fechas">
-          <p className="hint">Se muestra en la portada como “Próxima fecha”.</p>
+        <Tarjeta titulo="Lugar y hora por defecto">
+          <p className="hint">Cada torneo tiene sus propios días y horarios (Torneos → Editar → Días y horarios). Esto se usa cuando un horario no dice el lugar, y en la portada si ningún torneo tiene días cargados.</p>
           <div className="row">
             <Campo etiqueta="Día"><input value={h.dia} onChange={e => setH({ ...h, dia: e.target.value })} placeholder="domingo" /></Campo>
             <Campo etiqueta="Desde"><input value={h.desde} inputMode="numeric" onChange={e => setH({ ...h, desde: e.target.value })} placeholder="13:30" /></Campo>

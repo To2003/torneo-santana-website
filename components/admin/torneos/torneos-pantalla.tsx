@@ -6,7 +6,11 @@ import { Encabezado } from '@/components/admin/shell'
 import { Boton, Campo, Escudo, Esqueleto, Interruptor, InterruptorAccion, Modal, Pill, Tarjeta, Vacio, useAccion } from '@/components/admin/ui'
 import { normalizarInfoBorrado, type InfoBorrado } from '@/lib/admin/borrado'
 import {
-  armarCopas, borrarTorneo, cambiarBanderaTorneo, infoBorradoTorneo, cambiarZonaInscripcion, crearEquipoEInscribir, crearTorneo,
+  ajustarAlDia, calcularJornadas, CATEGORIAS, DIAS, fechaCortaConDia, FRECUENCIAS, FRECUENCIA_QUINCENAL,
+  FRECUENCIA_SEMANAL, nombreCategoria, sumarDias, type HorarioTorneo, type Jornada,
+} from '@/lib/horarios/esquema'
+import {
+  armarCopas, borrarTorneo, cambiarBanderaTorneo, infoBorradoTorneo, jornadasDelTorneo, cambiarZonaInscripcion, crearEquipoEInscribir, crearTorneo,
   editarTorneo, guardarPalmares, inscribirEquipo, quitarInscripcion, type DatosTorneo,
 } from '@/app/admin/(panel)/torneos/acciones'
 import { EditorFixture } from './editor-fixture'
@@ -102,8 +106,9 @@ export function TorneosPantalla(props: PantallaTorneos & { soloLectura?: boolean
 
       {dialogo?.tipo === 'torneo' && (
         <FormTorneo torneo={dialogo.torneo} torneos={torneos} onCerrar={() => setDialogo(null)} guardando={ocupado('torneo')} soloLectura={props.soloLectura}
-          onGuardar={d => correr('torneo',
-            () => (dialogo.torneo ? editarTorneo(dialogo.torneo.id, d) : crearTorneo(d)),
+          horarios={dialogo.torneo ? props.horarios.filter(h => h.torneo_id === dialogo.torneo!.id) : []}
+          onGuardar={(d, horarios) => correr('torneo',
+            () => (dialogo.torneo ? editarTorneo(dialogo.torneo.id, d, horarios) : crearTorneo(d, horarios)),
             { ok: dialogo.torneo ? 'Torneo guardado' : `${d.nombre} creado`, alTerminar: () => setDialogo(null) }
           )} />
       )}
@@ -119,18 +124,20 @@ type Acc = ReturnType<typeof useAccion>
 
 // --- Formulario de torneo -------------------------------------------------------------
 
-function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando, soloLectura }: {
-  torneo?: TorneoAdmin; torneos: TorneoAdmin[]; onCerrar: () => void; onGuardar: (d: DatosTorneo) => void; guardando: boolean; soloLectura?: boolean
+function FormTorneo({ torneo, torneos, horarios, onCerrar, onGuardar, guardando, soloLectura }: {
+  torneo?: TorneoAdmin; torneos: TorneoAdmin[]; horarios: HorarioTorneo[]; onCerrar: () => void
+  onGuardar: (d: DatosTorneo, horarios: HorarioTorneo[]) => void; guardando: boolean; soloLectura?: boolean
 }) {
+  const [filas, setFilas] = useState<HorarioTorneo[]>(horarios)
   const grupos = [...new Set(torneos.map(t => t.grupo))]
   const anio = new Date().getFullYear()
   const [d, setD] = useState<DatosTorneo>(() => torneo ? {
     nombre: torneo.nombre, temporada: torneo.temporada, grupo: torneo.grupo, tipo: torneo.tipo === 'eliminacion' ? 'eliminacion' : 'liga',
     orden: torneo.orden, hereda_de: torneo.hereda_de, pts_g20: torneo.pts_g20, pts_g21: torneo.pts_g21, pts_p12: torneo.pts_p12,
-    pts_p02: torneo.pts_p02, activo: torneo.activo, visible: torneo.visible,
+    pts_p02: torneo.pts_p02, activo: torneo.activo, visible: torneo.visible, categoria: torneo.categoria ?? 'mixto',
   } : {
     nombre: '', temporada: anio + 1, grupo: grupos[0] ?? '', tipo: 'liga', orden: 1, hereda_de: null,
-    pts_g20: 6, pts_g21: 4, pts_p12: 2, pts_p02: 1, activo: false, visible: false,
+    pts_g20: 6, pts_g21: 4, pts_p12: 2, pts_p02: 1, activo: false, visible: false, categoria: 'mixto',
   })
   const [grupoNuevo, setGrupoNuevo] = useState(grupos.length === 0)
   const set = <K extends keyof DatosTorneo>(k: K, v: DatosTorneo[K]) => setD(prev => ({ ...prev, [k]: v }))
@@ -139,7 +146,7 @@ function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando, soloLectu
 
   return (
     <Modal abierto titulo={torneo ? `Editar ${torneo.nombre}` : 'Nuevo torneo'} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar} disabled={guardando}>Cancelar</Boton><Boton variante="pri" cargando={guardando} trabajando={torneo ? 'Guardando…' : 'Creando…'} onClick={() => onGuardar(d)}>{torneo ? 'Guardar' : 'Crear'}</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={guardando}>Cancelar</Boton><Boton variante="pri" cargando={guardando} trabajando={torneo ? 'Guardando…' : 'Creando…'} onClick={() => onGuardar(d, filas)}>{torneo ? 'Guardar' : 'Crear'}</Boton></>}>
       <div className="pila">
         <div className="row">
           <Campo etiqueta="Nombre" style={{ flex: '2 1 220px' }}><input value={d.nombre} onChange={e => set('nombre', e.target.value)} placeholder="Verano Masculino 2027" /></Campo>
@@ -156,6 +163,11 @@ function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando, soloLectu
           )}
         </Campo>
         <div className="row">
+          <Campo etiqueta="Categoría" ayuda="Se ve como etiqueta en las próximas jornadas">
+            <select value={d.categoria} onChange={e => set('categoria', e.target.value)}>
+              {CATEGORIAS.map(c => <option key={c.valor} value={c.valor}>{c.nombre}</option>)}
+            </select>
+          </Campo>
           <Campo etiqueta="Tipo"><select value={d.tipo} onChange={e => set('tipo', e.target.value as DatosTorneo['tipo'])}><option value="liga">Liga</option><option value="eliminacion">Eliminación</option></select></Campo>
           <Campo etiqueta="Orden dentro del grupo" ayuda="1 es la fase que arranca"><input type="number" min={1} inputMode="numeric" value={d.orden} onChange={e => set('orden', num(e.target.value))} /></Campo>
         </div>
@@ -181,10 +193,116 @@ function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando, soloLectu
           <span className="tog"><Interruptor activo={d.visible} etiqueta="Visible en el sitio" onCambio={v => set('visible', v)} /> Visible en el sitio</span>
         </div>
         <p className="hint" style={{ margin: 0 }}>Un torneo terminado queda “no activo” y visible, como toda la temporada 2026.</p>
+        <DiasYHorarios torneo={torneo} filas={filas} setFilas={setFilas} guardados={horarios} soloLectura={soloLectura} />
         {torneo && <ZonaPeligro torneo={torneo} torneos={torneos} soloLectura={soloLectura} onBorrado={onCerrar} />}
       </div>
     </Modal>
   )
+}
+
+// --- Días y horarios (T5) -------------------------------------------------------------
+
+const hoyIso = () => new Date().toISOString().slice(0, 10)
+
+function DiasYHorarios({ torneo, filas, setFilas, guardados, soloLectura }: {
+  torneo?: TorneoAdmin; filas: HorarioTorneo[]; setFilas: (f: HorarioTorneo[]) => void; guardados: HorarioTorneo[]; soloLectura?: boolean
+}) {
+  const cambiar = (i: number, cambio: Partial<HorarioTorneo>) => setFilas(filas.map((f, j) => (j === i ? { ...f, ...cambio } : f)))
+  const quitar = (i: number) => setFilas(filas.filter((_, j) => j !== i))
+  const agregar = () => setFilas([...filas, { dia_semana: 6, hora: '13:30', lugar: null, frecuencia: FRECUENCIA_SEMANAL, desde_el: null }])
+
+  // Próximos 6 días de juego con lo que está en el formulario
+  const desde = hoyIso()
+  const calculadas = calcularJornadas(filas, desde, 6)
+  const sinCambios = JSON.stringify(filas.map(limpiarFila)) === JSON.stringify(guardados.map(limpiarFila))
+
+  // Con lo guardado, lo que calcula la base (jornadas_entre): sirve para
+  // confirmar que el panel y la base entienden lo mismo
+  const [base, setBase] = useState<Jornada[] | null>(null)
+  useEffect(() => {
+    if (!torneo || soloLectura || guardados.length === 0) return
+    let vivo = true
+    jornadasDelTorneo(torneo.id, desde, sumarDias(desde, 120))
+      .then(r => { if (vivo && r.ok) setBase(r.data.slice(0, 6)) })
+      .catch(() => {})
+    return () => { vivo = false }
+  }, [torneo, soloLectura, guardados.length, desde])
+  const difiere = sinCambios && base !== null && base.length > 0 &&
+    base.map(j => j.dia.slice(0, 10)).join() !== calcularJornadas(guardados, desde, base.length).map(j => j.dia).join()
+
+  return (
+    <div>
+      <div className="grupo" style={{ marginTop: 6 }}>Días y horarios</div>
+      <p className="hint" style={{ marginTop: 0 }}>
+        Cuándo se juega este torneo. Lugar vacío = el lugar por defecto (Ajustes). Para el Verano: el masculino sábado semana
+        por medio desde el 9/1 y domingo semana por medio desde el 17/1; el femenino al revés.
+      </p>
+      {filas.length === 0 && <p className="hint">Todavía no tiene días cargados.</p>}
+      <div className="pila">
+        {filas.map((f, i) => {
+          const ajuste = f.frecuencia === FRECUENCIA_QUINCENAL && f.desde_el ? ajustarAlDia(f.desde_el, f.dia_semana) : null
+          return (
+            <div key={i} className="horario">
+              <div className="row">
+                <Campo etiqueta="Día" style={{ flex: '1 1 120px' }}>
+                  <select value={f.dia_semana} onChange={e => cambiar(i, { dia_semana: Number(e.target.value) })}>
+                    {DIAS.map((dia, n) => <option key={dia} value={n}>{dia[0].toUpperCase() + dia.slice(1)}</option>)}
+                  </select>
+                </Campo>
+                <Campo etiqueta="Hora" style={{ flex: '0 1 100px' }}><input value={f.hora} inputMode="numeric" placeholder="13:30" onChange={e => cambiar(i, { hora: e.target.value })} /></Campo>
+                <Campo etiqueta="Lugar (opcional)" style={{ flex: '2 1 180px' }}><input value={f.lugar ?? ''} placeholder="El de siempre" onChange={e => cambiar(i, { lugar: e.target.value })} /></Campo>
+              </div>
+              <div className="row" style={{ marginTop: 8, alignItems: 'flex-end' }}>
+                <Campo etiqueta="Cada cuánto" style={{ flex: '1 1 160px' }}>
+                  <select value={f.frecuencia} onChange={e => cambiar(i, { frecuencia: e.target.value })}>
+                    {FRECUENCIAS.map(x => <option key={x.valor} value={x.valor}>{x.nombre}</option>)}
+                  </select>
+                </Campo>
+                {f.frecuencia === FRECUENCIA_QUINCENAL && (
+                  <Campo etiqueta={`A partir del ${DIAS[f.dia_semana]}`} style={{ flex: '1 1 160px' }}>
+                    <input type="date" value={f.desde_el ?? ''} onChange={e => cambiar(i, { desde_el: e.target.value || null })} />
+                  </Campo>
+                )}
+                <Boton chico variante="danger" className="fijo" onClick={() => quitar(i)} aria-label={`Quitar el horario ${i + 1}`}>Quitar</Boton>
+              </div>
+              {ajuste && !ajuste.cae && (
+                <div className="warnbox" style={{ marginBottom: 0 }}>
+                  El {fechaCortaConDia(f.desde_el!)} no es {DIAS[f.dia_semana]}.{' '}
+                  <button type="button" className="enlace" onClick={() => cambiar(i, { desde_el: ajuste.sugerida })}>Usar el {fechaCortaConDia(ajuste.sugerida)}</button>
+                </div>
+              )}
+              {f.frecuencia === FRECUENCIA_QUINCENAL && !f.desde_el && <div className="infobox" style={{ marginBottom: 0 }}>Poné a partir de qué fecha, así se sabe qué semana toca.</div>}
+            </div>
+          )
+        })}
+      </div>
+      <Boton chico onClick={agregar} style={{ marginTop: 8 }}>+ Agregar día</Boton>
+
+      {filas.length > 0 && (
+        <div style={{ marginTop: 12 }}>
+          <div className="muted" style={{ fontSize: 12, fontWeight: 500, marginBottom: 6 }}>
+            Próximos días de juego{sinCambios ? '' : ' (con los cambios, todavía sin guardar)'}
+          </div>
+          {calculadas.length === 0 ? <p className="hint" style={{ margin: 0 }}>Con estos datos no sale ningún día en los próximos meses.</p> : (
+            <div className="jornadas">
+              {calculadas.map(j => <span key={j.dia + j.hora} className="chip">{fechaCortaConDia(j.dia)} · {j.hora}{j.lugar ? ` · ${j.lugar}` : ''}</span>)}
+            </div>
+          )}
+          {difiere && (
+            <div className="warnbox">
+              La base calcula otros días ({base!.map(j => fechaCortaConDia(j.dia)).join(', ')}). Puede ser que el día de la semana o la
+              frecuencia se guarden distinto de lo que supone el panel: avisale a Toto (está anotado en QA-TANDA2).
+            </div>
+          )}
+        </div>
+      )}
+      {torneo?.categoria && <p className="hint" style={{ marginTop: 8 }}>En la portada se ve con la etiqueta {nombreCategoria(torneo.categoria)}.</p>}
+    </div>
+  )
+}
+
+function limpiarFila(h: HorarioTorneo) {
+  return { d: h.dia_semana, h: h.hora, l: h.lugar || null, f: h.frecuencia, x: h.desde_el || null }
 }
 
 // --- Borrar un torneo (T2) -------------------------------------------------------------

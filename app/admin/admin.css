@@ -272,3 +272,9 @@
   border: 1px solid color-mix(in srgb, var(--crit) 45%, var(--line)); border-radius: 10px;
   background: color-mix(in srgb, var(--crit) 6%, var(--surface)) }
 .adm .peligro > div { flex: 1 1 220px; color: var(--crit) }
+
+/* Días y horarios del torneo (T5) */
+.adm .horario { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface-2) }
+.adm .jornadas { display: flex; flex-wrap: wrap; gap: 6px }
+.adm .jornadas .chip { padding: 4px 10px; font-weight: 600 }
+.adm button.enlace { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer }

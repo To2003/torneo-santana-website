@@ -1,5 +1,6 @@
 import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { HorarioTorneo } from '@/lib/horarios/esquema'
 import { publicUrl } from '@/lib/supabase/storage'
 
 // Lecturas del panel. Reciben el cliente: las pantallas usan el de la sesión
@@ -216,6 +217,7 @@ export interface FechaResumen {
   numero: number
   fase: string | null
   estado: string | null
+  dia: string | null
 }
 
 export interface PartidoResumen {
@@ -251,17 +253,19 @@ export interface PantallaTorneos {
   partidos: PartidoResumen[]
   palmares: PalmaresAdmin[]
   posiciones: PosicionResumen[]
+  horarios: HorarioTorneo[]
 }
 
 export async function getPantallaTorneos(sb: SupabaseClient): Promise<PantallaTorneos> {
-  const [torneos, equipos, insc, fechas, partidos, palmares, posiciones] = await Promise.all([
+  const [torneos, equipos, insc, fechas, partidos, palmares, posiciones, horarios] = await Promise.all([
     getTorneos(sb),
     getEquiposAdmin(sb),
     sb.from('inscripciones').select('id, torneo_id, equipo_id, zona').order('zona').order('id'),
-    sb.from('fechas').select('id, torneo_id, numero, fase, estado').order('numero'),
+    sb.from('fechas').select('id, torneo_id, numero, fase, estado, dia').order('numero'),
     sb.from('partidos').select('id, fecha_id, horario, local_id, visitante_id, sets_local, orden').order('orden').order('id'),
     sb.from('palmares').select('id, torneo_id, equipo_id, puesto').order('puesto'),
     sb.from('v_posiciones').select('torneo_id, zona, equipo_id, posicion, pts').order('zona').order('posicion'),
+    sb.from('horarios_torneo').select('id, torneo_id, dia_semana, hora, lugar, frecuencia, desde_el, hasta_el, nota').order('id'),
   ])
   return {
     torneos,
@@ -271,6 +275,7 @@ export async function getPantallaTorneos(sb: SupabaseClient): Promise<PantallaTo
     partidos: datos<PartidoResumen[]>(partidos, 'los partidos'),
     palmares: datos<PalmaresAdmin[]>(palmares, 'el palmarés'),
     posiciones: datos<PosicionResumen[]>(posiciones, 'las posiciones'),
+    horarios: datos<HorarioTorneo[]>(horarios, 'los horarios'),
   }
 }
 

@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { createPublicClient } from './supabase/server'
 import { publicUrl } from './supabase/storage'
 import { armarLlave } from './llaves'
+import type { Jornada } from './horarios/esquema'
 import { configuracionMock } from './mock-data'
 import type { ConfigPopupSponsors, ConfiguracionTorneo, InstagramPost, Producto, Sponsor, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
 
@@ -620,6 +621,17 @@ export async function getInstagramPosts(): Promise<InstagramPost[]> {
   return filas
     .filter(f => f.imagen_url)
     .map(f => ({ id: String(f.id), imagen: publicUrl(f.imagen_url!), link: f.link || 'https://instagram.com', texto: f.texto ?? undefined }))
+}
+
+// --- Próximas jornadas (T5) -------------------------------------------------------------
+// Los próximos días de juego de todos los torneos, según sus horarios
+// (horarios_torneo). Las calcula la base: proximas_jornadas(p_cuantas).
+
+export async function getProximasJornadas(cuantas = 4): Promise<Jornada[]> {
+  const { data, error } = await db().rpc('proximas_jornadas', { p_cuantas: cuantas })
+  // Si la función falla, el bloque simplemente no aparece: nunca rompe la portada
+  if (error) { console.error('[datos] proximas_jornadas:', error.message); return [] }
+  return ((data ?? []) as Jornada[]).map(j => ({ ...j, dia: String(j.dia).slice(0, 10) }))
 }
 
 // --- Resumen de la portada ------------------------------------------------------------
