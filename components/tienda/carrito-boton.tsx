@@ -40,46 +40,46 @@ export function CarritoBoton() {
       <SheetTrigger asChild>
         <button
           type="button"
-          className="relative rounded-md p-2 text-white transition-colors hover:bg-white/10"
+          className="relative flex h-11 w-11 items-center justify-center text-[var(--tv-ink)] transition-colors hover:text-[var(--tv-gold)]"
           aria-label="Ver carrito"
         >
           <ShoppingCart className="h-6 w-6" />
           {totalItems > 0 && (
-            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-torneo-accent text-[10px] font-bold text-black">
+            <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--tv-gold)] text-[10px] font-bold text-[var(--tv-night)]">
               {totalItems}
             </span>
           )}
         </button>
       </SheetTrigger>
 
-      <SheetContent className="flex w-full flex-col sm:max-w-md">
+      <SheetContent className="tv-hoja flex w-full flex-col sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Tu carrito</SheetTitle>
+          <SheetTitle className="text-[var(--tv-ink)]">Tu carrito</SheetTitle>
         </SheetHeader>
 
         {items.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center px-4 text-center text-sm text-muted-foreground">
+          <div className="flex flex-1 items-center justify-center px-4 text-center text-sm text-[var(--tv-muted)]">
             Todavía no agregaste nada al carrito.
           </div>
         ) : (
           <>
             <div className="flex-1 space-y-3 overflow-y-auto px-4">
               {items.map((item) => (
-                <div key={item.id} className="flex items-start gap-3 rounded-lg border border-border p-3">
+                <div key={item.id} className="flex items-start gap-3 border border-[var(--tv-line)] bg-[var(--tv-row)] p-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-foreground">{item.nombre}</p>
+                    <p className="truncate font-semibold">{item.nombre}</p>
                     {(item.talle || item.color) && (
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-[var(--tv-muted)]">
                         {[item.talle && `Talle ${item.talle}`, item.color && `Color ${item.color}`].filter(Boolean).join(' · ')}
                       </p>
                     )}
-                    <p className="mt-1 text-sm font-bold text-torneo-primary">{formatearPrecio(item.precio)}</p>
+                    <p className="mt-1 text-sm font-bold text-[var(--tv-gold)]">{formatearPrecio(item.precio)}</p>
 
                     <div className="mt-2 flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => cambiarCantidad(item.id, item.cantidad - 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded border border-border hover:bg-muted"
+                        className="flex h-11 w-11 items-center justify-center border border-[var(--tv-line)] hover:bg-[var(--tv-navy-2)]"
                         aria-label="Restar"
                       >
                         <Minus className="h-3 w-3" />
@@ -88,7 +88,7 @@ export function CarritoBoton() {
                       <button
                         type="button"
                         onClick={() => cambiarCantidad(item.id, item.cantidad + 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded border border-border hover:bg-muted"
+                        className="flex h-11 w-11 items-center justify-center border border-[var(--tv-line)] hover:bg-[var(--tv-navy-2)]"
                         aria-label="Sumar"
                       >
                         <Plus className="h-3 w-3" />
@@ -100,7 +100,7 @@ export function CarritoBoton() {
                     type="button"
                     onClick={() => quitarItem(item.id)}
                     aria-label="Quitar del carrito"
-                    className="text-muted-foreground transition-colors hover:text-red-500"
+                    className="flex h-11 w-11 items-center justify-center text-[var(--tv-muted)] transition-colors hover:text-[var(--tv-neg)]"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -108,8 +108,8 @@ export function CarritoBoton() {
               ))}
             </div>
 
-            <SheetFooter className="border-t border-border">
-              <div className="flex items-center justify-between text-base font-bold text-foreground">
+            <SheetFooter className="border-t border-[var(--tv-line)]">
+              <div className="flex items-center justify-between text-base font-bold">
                 <span>Total</span>
                 <span>{formatearPrecio(totalPrecio)}</span>
               </div>
@@ -118,7 +118,7 @@ export function CarritoBoton() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-lg bg-[#25D366] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#1ebe5a]"
+                className="tv-btn"
               >
                 <MessageCircle className="h-4 w-4" />
                 Confirmar compra por WhatsApp
