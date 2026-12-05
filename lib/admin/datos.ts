@@ -407,7 +407,7 @@ export async function getPantallaPlata(sb: SupabaseClient): Promise<PantallaPlat
 
 // --- Sponsors, tienda, Instagram y ajustes ------------------------------------------------
 
-export interface SponsorAdmin { id: number; nombre: string; activo: boolean; orden: number | null; nivel: string; logo_url: string | null; logo: string | null; link: string | null; texto: string | null; desde: string | null; hasta: string | null }
+export interface SponsorAdmin { id: number; nombre: string; activo: boolean; orden: number | null; nivel: string; logo_url: string | null; logo: string | null; link: string | null; texto: string | null; boton: string | null; desde: string | null; hasta: string | null }
 export interface StatSponsor { sponsor_id: number; clics_total: number; clics_30d: number }
 export interface PantallaSponsors { sponsors: SponsorAdmin[]; stats: StatSponsor[]; popup: { activo: boolean; frecuencia_horas: number } }
 
@@ -418,7 +418,7 @@ async function configDe(sb: SupabaseClient): Promise<Map<string, unknown>> {
 
 export async function getPantallaSponsors(sb: SupabaseClient): Promise<PantallaSponsors> {
   const [sponsors, stats, config] = await Promise.all([
-    sb.from('sponsors').select('id, nombre, activo, orden, nivel, logo_url, link, texto, desde, hasta').order('orden').order('id'),
+    sb.from('sponsors').select('id, nombre, activo, orden, nivel, logo_url, link, texto, boton, desde, hasta').order('orden').order('id'),
     sb.from('v_sponsor_stats').select('sponsor_id, clics_total, clics_30d'),
     configDe(sb),
   ])

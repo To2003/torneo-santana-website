@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Shell } from '@/components/admin/shell'
 import { createPublicClient } from '@/lib/supabase/server'
+import { publicUrl } from '@/lib/supabase/storage'
 import { getCargaFecha, getPantallaPlantel, getPantallaSanciones, getPantallaTorneos } from '@/lib/admin/datos'
 import { CargaFechaPantalla } from '@/components/admin/fecha/carga-fecha'
 import { TorneosPantalla } from '@/components/admin/torneos/torneos-pantalla'
@@ -13,6 +14,9 @@ import { SponsorsPantalla } from '@/components/admin/sponsors/sponsors-pantalla'
 import { TiendaPantalla } from '@/components/admin/tienda/tienda-pantalla'
 import { AjustesPantalla } from '@/components/admin/ajustes/ajustes-pantalla'
 import { PantallaCargando } from '@/components/admin/cargando'
+import { TiendaCatalogo } from '@/components/tienda/tienda-catalogo'
+import { CartProvider } from '@/components/tienda/cart-context'
+import '@/styles/transmision.css'
 import { PlayoffsPantalla } from '@/components/admin/playoffs/playoffs-pantalla'
 
 // VISTA PREVIA LOCAL del panel, para revisar pantallas sin una sesión de admin.
@@ -71,11 +75,11 @@ export default async function VistaPrevia({ params, searchParams }: {
     />
   } else if (pantalla === 'sponsors') {
     // Sponsors se lee con anon; las estadísticas, si no se puede, quedan vacías
-    const { data: filas } = await sb.from('sponsors').select('id, nombre, activo, orden, nivel, logo_url, link, texto, desde, hasta')
-    const sponsors = (filas ?? []).map(f => ({ ...f, logo: null }))
+    const { data: filas } = await sb.from('sponsors').select('id, nombre, activo, orden, nivel, logo_url, link, texto, boton, desde, hasta')
+    const sponsors = (filas ?? []).map(f => ({ ...f, logo: f.logo_url ? publicUrl(f.logo_url) : null }))
     const ejemplo = sponsors.length ? sponsors : [
-      { id: 1, nombre: 'Sponsor de ejemplo', activo: true, orden: 1, nivel: 'vip', logo_url: null, logo: null, link: 'https://ejemplo.com', texto: 'Texto corto de ejemplo', desde: null, hasta: null },
-      { id: 2, nombre: 'Otro de ejemplo', activo: false, orden: 2, nivel: 'tira', logo_url: null, logo: null, link: null, texto: null, desde: '2027-01-09', hasta: '2027-03-01' },
+      { id: 1, nombre: 'Sponsor de ejemplo', activo: true, orden: 1, nivel: 'vip', logo_url: null, logo: null, link: 'https://ejemplo.com', texto: 'Texto corto de ejemplo', boton: 'Ver más', desde: null, hasta: null },
+      { id: 2, nombre: 'Otro de ejemplo', activo: false, orden: 2, nivel: 'tira', logo_url: null, logo: null, link: null, texto: null, boton: null, desde: '2027-01-09', hasta: '2027-03-01' },
     ]
     contenido = <SponsorsPantalla soloLectura sponsors={ejemplo} stats={[{ sponsor_id: 1, clics_total: 42, clics_30d: 7 }]} popup={{ activo: false, frecuencia_horas: 24 }} />
   } else if (pantalla === 'tienda') {
@@ -87,6 +91,18 @@ export default async function VistaPrevia({ params, searchParams }: {
       admins={[{ user_id: '00000000-0000-0000-0000-000000000000', nombre: 'Admin de ejemplo', rol: 'admin', creado_en: '' }]} />
   } else if (pantalla === 'playoffs') {
     contenido = <PlayoffsPantalla {...await getPantallaPlayoffs(sb)} soloLectura />
+  } else if (pantalla === 'tienda-sitio') {
+    // Las tarjetas de la tienda pública con productos de EJEMPLO (los reales
+    // salen del Google Sheet, que este entorno no alcanza). Sin el panel alrededor.
+    return (
+      <div className="tv"><CartProvider><div className="tv-wrap" style={{ paddingBlock: 30 }}>
+        <TiendaCatalogo productos={[
+          { id: 'e1', nombre: 'Remera oficial 2026', tipo: 'Indumentaria', precio: 18000, descripcion: 'Algodón peinado, estampa del torneo.', talles: ['S', 'M', 'L', 'XL'], colores: ['Azul', 'Blanca'] },
+          { id: 'e2', nombre: 'Pelota Mikasa V200W', tipo: 'Pelotas', precio: 95000, descripcion: 'La oficial de los partidos.', talles: [], colores: [] },
+          { id: 'e3', nombre: 'Rodilleras', tipo: 'Accesorios', precio: 22000, descripcion: '', talles: ['M', 'L'], colores: [] },
+        ]} />
+      </div></CartProvider></div>
+    )
   } else if (pantalla === 'cargando') {
     // Cómo se ve el esqueleto de loading.tsx mientras llega una pantalla
     contenido = <PantallaCargando titulo="Tienda e Instagram" />

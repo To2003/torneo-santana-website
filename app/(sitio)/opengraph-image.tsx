@@ -27,19 +27,23 @@ export default async function ImagenOpenGraph() {
     // Si la base no responde, una imagen genérica: compartir el link nunca falla
   }
 
+  // Estilo "Transmisión": noche, franja diagonal naranja + amarilla a la
+  // derecha (sin texto encima), letras grandes inclinadas y la cinta amarilla
   return new ImageResponse(
     (
-      <div style={{
-        width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center',
-        padding: '64px 80px', background: 'linear-gradient(135deg, #1a3a5c 0%, #1a5f7a 55%, #0d2340 100%)', color: 'white',
-      }}>
-        {grupo && <div style={{ display: 'flex', fontSize: 30, color: '#f5a623', fontWeight: 700, letterSpacing: 4, textTransform: 'uppercase' }}>{grupo}</div>}
-        <div style={{ display: 'flex', fontSize: 104, fontWeight: 900, lineHeight: 1, marginTop: 12 }}>
-          TORNEO<span style={{ color: '#f5a623', marginLeft: 24 }}>SANTANA</span>
+      <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: 'linear-gradient(180deg, #17224a 0%, #0d2340 100%)', color: '#eef2ff' }}>
+        <div style={{ display: 'flex', position: 'absolute', top: -40, bottom: -40, right: 150, width: 120, background: '#e8752a', transform: 'skewX(-24deg)' }} />
+        <div style={{ display: 'flex', position: 'absolute', top: -40, bottom: -40, right: 112, width: 26, background: '#f5a623', transform: 'skewX(-24deg)' }} />
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: '56px 72px', width: 840 }}>
+          {grupo && <div style={{ display: 'flex', fontSize: 30, color: '#9aa6cc', fontWeight: 700 }}>{grupo}</div>}
+          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 120, fontWeight: 900, lineHeight: 0.92, marginTop: 10, transform: 'skewX(-8deg)', letterSpacing: -2 }}>
+            <span>TORNEO</span>
+            <span style={{ color: '#f5a623' }}>SANTANA</span>
+          </div>
+          <div style={{ display: 'flex', fontSize: 40, fontWeight: 800, marginTop: 30 }}>{linea1}</div>
+          {linea2 && <div style={{ display: 'flex', fontSize: 28, color: '#9aa6cc', marginTop: 10 }}>{linea2}</div>}
         </div>
-        <div style={{ display: 'flex', fontSize: 44, fontWeight: 700, marginTop: 36 }}>{linea1}</div>
-        {linea2 && <div style={{ display: 'flex', fontSize: 30, color: 'rgba(255,255,255,0.8)', marginTop: 12 }}>{linea2}</div>}
-        <div style={{ display: 'flex', position: 'absolute', bottom: 0, left: 0, right: 0, height: 14, background: '#f5a623' }} />
+        <div style={{ display: 'flex', position: 'absolute', bottom: 0, left: 0, right: 0, height: 18, background: '#f5a623' }} />
       </div>
     ),
     { ...size }

@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Barlow_Condensed, Inter } from 'next/font/google'
 import './capitan.css'
-
-const barlow = Barlow_Condensed({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-barlow' })
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 // Página privada del capitán: nunca indexable, sin Referer (lo pone proxy.ts)
 // y sin analytics (este layout no incluye el de Vercel).
@@ -13,8 +9,9 @@ export const metadata: Metadata = {
   referrer: 'no-referrer',
 }
 
-export const viewport: Viewport = { themeColor: '#16293C' }
+// Las fuentes del sitio (Barlow Condensed e Inter) ya las carga el layout raíz
+export const viewport: Viewport = { themeColor: '#0d2340' }
 
 export default function EquipoLayout({ children }: { children: React.ReactNode }) {
-  return <div className={`cap ${barlow.variable} ${inter.variable}`}>{children}</div>
+  return <div className="cap">{children}</div>
 }

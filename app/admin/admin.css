@@ -3,9 +3,11 @@
    Paleta del sitio: azul cancha, naranja ladrillo, amarillo pelota. */
 .adm {
   --bg: #F4F2EE; --surface: #FFFFFF; --surface-2: #FAF8F5;
-  --ink: #16293C; --muted: #5E7083; --line: #E2DED6;
-  --navy: #16293C; --navy-soft: #24405A;
-  --accent: #E8833A; --gold: #F5B92E;
+  /* Colores compartidos con el sitio (tokens --tv-* de app/globals.css):
+     un solo azul noche, un solo naranja, un solo amarillo */
+  --ink: var(--tv-night); --muted: #5E7083; --line: #E2DED6;
+  --navy: var(--tv-night); --navy-soft: #24405A;
+  --accent: var(--tv-orange); --gold: var(--tv-gold);
   --good: #2E7D4F; --warn: #B2740E; --crit: #B4392F;
   --f-head: var(--font-barlow), 'Inter', sans-serif;
   --f-body: var(--font-inter), system-ui, sans-serif;
@@ -23,8 +25,8 @@
   .adm {
     --bg: #0E1A26; --surface: #15283A; --surface-2: #1B3047;
     --ink: #EAF1F7; --muted: #9DB2C5; --line: #2A4057;
-    --navy: #0A1724; --navy-soft: #1B3047;
-    --accent: #F0924B; --gold: #F5B92E;
+    --navy: var(--tv-night); --navy-soft: #1B3047;
+    --accent: var(--tv-orange); --gold: var(--tv-gold);
     --good: #5FC78C; --warn: #E6B45A; --crit: #F08173;
     color-scheme: dark;
   }
@@ -47,7 +49,7 @@
 .adm .nav a { display: flex; align-items: center; gap: 9px; border-radius: 9px; padding: 9px 11px; color: #C3D4E2;
   text-decoration: none; font-size: 13.5px; min-height: 40px }
 .adm .nav a:hover { background: rgba(255,255,255,.07) }
-.adm .nav a[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 600 }
+.adm .nav a[aria-current="page"] { background: var(--accent); color: var(--tv-night); font-weight: 700 }
 .adm .nav svg { width: 17px; height: 17px; flex: 0 0 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
 .adm .sidefoot { margin-top: auto; padding-top: 16px; font-size: 12px; color: #8FA9C1; border-top: 1px solid rgba(255,255,255,.1) }
 .adm .sidefoot button { background: none; border: 0; color: #C3D4E2; cursor: pointer; padding: 6px 0; text-decoration: underline }
@@ -71,7 +73,7 @@
 .adm .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 8px 13px; cursor: pointer; font-size: 13px; font-weight: 500; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap }
 .adm .btn:hover { background: var(--surface-2) }
 .adm .btn:disabled { opacity: .45; cursor: default }
-.adm .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600 }
+.adm .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--tv-night); font-weight: 700 }
 .adm .btn.pri:hover { filter: brightness(1.06) }
 .adm .btn.sm { padding: 5px 10px; font-size: 12px; min-height: 32px }
 .adm .btn.danger { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 40%, var(--line)) }
@@ -198,7 +200,7 @@
     padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px));
     padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)) }
   .adm .mobnav a { flex: 0 0 auto; color: #C3D4E2; font-size: 12.5px; padding: 10px 12px; border-radius: 8px; white-space: nowrap; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center }
-  .adm .mobnav a[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 600 }
+  .adm .mobnav a[aria-current="page"] { background: var(--accent); color: var(--tv-night); font-weight: 700 }
   .adm .wrap { padding-bottom: 110px }
 }
 
@@ -290,3 +292,6 @@
 .adm .reglas-ed { margin: 0 0 8px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px }
 .adm .reglas-ed li { display: flex; gap: 6px; align-items: center }
 .adm .reglas-ed li .ctrl { flex: 1 1 auto }
+
+/* Vista previa del sponsor (T3): la tarjeta real sobre el fondo del sitio */
+.adm .vista-sponsor { background: var(--tv-night); padding: 18px 14px; border-radius: 10px; pointer-events: none; overflow: hidden }

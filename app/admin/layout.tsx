@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#16293C',
+  themeColor: '#0d2340',
 }
 
 // El panel nunca cachea: siempre muestra lo último de la base
