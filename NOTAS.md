@@ -4,12 +4,13 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 terminada y corregida contra los SQL reales (12 y 13). Rama `etapa-2`
-pusheada. Nada mergeado ni desplegado a producción.
+Tira de sponsors y pie corregidos; video tutorial para Chris terminado.
+Rama `etapa-2` pusheada. Nada mergeado ni desplegado a producción.
 
 ## Próximo paso
-Toto: QA-TANDA2.md; correr el SQL de `docs/pedidos-sql.md` (permiso para que
-el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
+Toto: mirar el video (`entregables/video/`, fuera del repo) y pasárselo a
+Chris; si quiere música, `docs/video/LEEME.md`. QA-TANDA2.md y el SQL de
+`docs/pedidos-sql.md` siguen pendientes.
 
 ## Hecho
 - Video tutorial para Chris (`docs/video/GUION.md`, `docs/video/LEEME.md`,
@@ -34,6 +35,9 @@ el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
   propio en castellano ("Elegir foto o PDF" + nombre del archivo); el nativo
   mostraba el idioma del navegador ("Choose File" en la grabación). Mismo
   input por debajo (toca la cámara o la galería igual).
+- Video terminado: 4:45 (285 s), completo 33,2 MB; WhatsApp 17,9 MB
+  (1920×1080, se lee bien); parte A 78 s, B 153 s, C 54 s. Revisado con
+  capturas cada 10 s y escena por escena (B5, C4) segundo a segundo.
 - QA: tira de sponsors del pie. El logo se salía del recuadro (el img no tenía
   límites dentro de un grid de alto automático) y aparecía scroll vertical
   (overflow-x: auto implica overflow-y: auto). Ahora: recuadro fijo de 48×48,
@@ -397,7 +401,8 @@ el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
   video: el login no se envía (no hay sesión), la carga de resultados, cuotas,
   comprobantes y la subida del capitán son las vistas previas (responden como
   si guardaran), la tienda usa productos de ejemplo y el comprobante es una
-  imagen inventada.
+  imagen inventada. El campo de fecha vacío muestra "dd/mm/yyyy" (Chromium
+  de la grabación); en un navegador en castellano dice "dd/mm/aaaa".
 ## Bloqueado
 - Nada bloqueante. Tanda 2: todo lo que escribe en la base (T1–T7) quedó sin
   probar contra la base (sin sesión de admin); los supuestos del SQL 13 están
