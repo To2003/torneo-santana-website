@@ -396,3 +396,58 @@ export async function getPantallaPlata(sb: SupabaseClient): Promise<PantallaPlat
     datosPago: ((datos<{ valor: Record<string, unknown> } | null>(datosPago, 'los datos de pago') as { valor?: Record<string, unknown> } | null)?.valor ?? {}) as Record<string, unknown>,
   }
 }
+
+// --- Sponsors, tienda, Instagram y ajustes ------------------------------------------------
+
+export interface SponsorAdmin { id: number; nombre: string; activo: boolean; orden: number | null; nivel: string; logo_url: string | null; logo: string | null; link: string | null; texto: string | null; desde: string | null; hasta: string | null }
+export interface StatSponsor { sponsor_id: number; clics_total: number; clics_30d: number }
+export interface PantallaSponsors { sponsors: SponsorAdmin[]; stats: StatSponsor[]; popup: { activo: boolean; frecuencia_horas: number } }
+
+async function configDe(sb: SupabaseClient): Promise<Map<string, unknown>> {
+  const filas = datos<{ clave: string; valor: unknown }[]>(await sb.from('config').select('clave, valor'), 'la configuración')
+  return new Map(filas.map(f => [f.clave, f.valor]))
+}
+
+export async function getPantallaSponsors(sb: SupabaseClient): Promise<PantallaSponsors> {
+  const [sponsors, stats, config] = await Promise.all([
+    sb.from('sponsors').select('id, nombre, activo, orden, nivel, logo_url, link, texto, desde, hasta').order('orden').order('id'),
+    sb.from('v_sponsor_stats').select('sponsor_id, clics_total, clics_30d'),
+    configDe(sb),
+  ])
+  const popup = (config.get('sponsors_popup') ?? {}) as { activo?: boolean; frecuencia_horas?: number }
+  return {
+    sponsors: datos<Omit<SponsorAdmin, 'logo'>[]>(sponsors, 'los sponsors').map(s => ({ ...s, logo: s.logo_url ? publicUrl(s.logo_url) : null })),
+    stats: datos<StatSponsor[]>(stats, 'las estadísticas de sponsors'),
+    popup: { activo: popup.activo === true, frecuencia_horas: Number(popup.frecuencia_horas) || 24 },
+  }
+}
+
+export interface ProductoAdmin { id: number; nombre: string; tipo: string | null; precio: number | null; descripcion: string | null; imagen_url: string | null; imagen: string | null; talles: string | null; colores: string | null; activo: boolean; orden: number | null }
+export interface PostAdmin { id: number; imagen_url: string | null; imagen: string | null; link: string | null; texto: string | null; orden: number | null; activo: boolean }
+export interface PantallaTienda { productos: ProductoAdmin[]; posts: PostAdmin[]; fuenteTienda: string; fuenteInstagram: string }
+
+export async function getPantallaTienda(sb: SupabaseClient): Promise<PantallaTienda> {
+  const [productos, posts, config] = await Promise.all([
+    sb.from('productos').select('id, nombre, tipo, precio, descripcion, imagen_url, talles, colores, activo, orden').order('orden').order('id'),
+    sb.from('instagram').select('id, imagen_url, link, texto, orden, activo').order('orden').order('id'),
+    configDe(sb),
+  ])
+  return {
+    productos: datos<Omit<ProductoAdmin, 'imagen'>[]>(productos, 'los productos').map(p => ({ ...p, imagen: p.imagen_url ? publicUrl(p.imagen_url) : null })),
+    posts: datos<Omit<PostAdmin, 'imagen'>[]>(posts, 'los posteos').map(p => ({ ...p, imagen: p.imagen_url ? publicUrl(p.imagen_url) : null })),
+    fuenteTienda: String(config.get('fuente_tienda') ?? 'sheet'),
+    fuenteInstagram: String(config.get('fuente_instagram') ?? 'sheet'),
+  }
+}
+
+export interface AdminFila { user_id: string; nombre: string | null; rol: string; creado_en: string }
+export interface PantallaAjustes { config: Record<string, unknown>; torneos: TorneoAdmin[]; admins: AdminFila[] }
+
+export async function getPantallaAjustes(sb: SupabaseClient): Promise<PantallaAjustes> {
+  const [config, torneos, admins] = await Promise.all([
+    configDe(sb),
+    getTorneos(sb),
+    sb.from('admins').select('user_id, nombre, rol, creado_en').order('creado_en'),
+  ])
+  return { config: Object.fromEntries(config), torneos, admins: datos<AdminFila[]>(admins, 'quién entra al panel') }
+}

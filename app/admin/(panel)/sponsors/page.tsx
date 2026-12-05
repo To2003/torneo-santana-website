@@ -1,16 +1,11 @@
-import { Encabezado } from '@/components/admin/shell'
 import { exigirRol } from '@/lib/admin/servidor'
+import { getPantallaSponsors } from '@/lib/admin/datos'
+import { createSessionClient } from '@/lib/supabase/sesion'
+import { SponsorsPantalla } from '@/components/admin/sponsors/sponsors-pantalla'
 
 export const metadata = { title: 'Sponsors · Panel' }
 
 export default async function Pagina() {
   await exigirRol('admin')
-  return (
-    <>
-      <Encabezado titulo="Sponsors" />
-      <div className="wrap">
-        <div className="card"><div className="body"><p className="hint" style={{ margin: 0 }}>Esta pantalla todavía no está lista.</p></div></div>
-      </div>
-    </>
-  )
+  return <SponsorsPantalla {...await getPantallaSponsors(await createSessionClient())} />
 }

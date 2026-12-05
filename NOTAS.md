@@ -4,15 +4,25 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F6 · Sponsors, tienda, Instagram, palmarés, ajustes.
+F7 · Mejoras visuales del sitio público.
 
 ## Próximo paso
-F6: /admin/sponsors (ABM, logo, vigencia, vista previa, stats de v_sponsor_stats),
-sponsors en el sitio (vip bajo el hero + pop-up, banner entre secciones, tira al pie,
-sponsor_click), /admin/tienda (productos e Instagram con imagen, fuente_* sin
-tocar), estrellas de palmarés en tablas y fichas, /admin/ajustes.
+F7: capturas "antes" en docs/visual/ (portada, tabla, tienda); después, en
+commits separados: jerarquía y espaciado, tablas en el celular, movimiento con
+propósito (con prefers-reduced-motion), detalles de identidad, portada útil
+(próxima fecha desde config.horarios_fecha), metadatos y Open Graph.
 
 ## Hecho
+- F6 ✔ Sitio: sponsors en tres espacios + pop-up (sin huecos si no hay; clics
+  con sponsor_click en segundo plano), estrellas de campeón con globo accesible,
+  interruptores de Instagram, Sanciones, Playoffs y Palmarés, tienda e Instagram
+  según `fuente_*` (siguen en "sheet"). Panel: Sponsors (ABM, logo, vigencia,
+  orden, pausar, estadísticas, vista previa del espacio, pop-up), Tienda e
+  Instagram (ABM con imagen; avisa si el sitio todavía lee el Sheet), Ajustes
+  (secciones, de dónde salen tienda e Instagram con confirmación, horario de las
+  fechas, ascensos y descensos, puntaje por torneo, quién entra al panel).
+  **OJO: `seccion_playoffs` está en false en la base**, así que con esta rama las
+  llaves no se ven hasta prenderlo en Ajustes (primer punto de QA-MANANA).
 - F5 ✔ /admin/pagos (solo admin), en pestañas: resumen (totales, por método,
   cuenta por equipo de v_deuda_equipos con los que tienen comprobantes en
   revisión marcados), comprobantes (ver con URL firmada de 60 s, aprobar
@@ -86,6 +96,14 @@ tocar), estrellas de palmarés en tablas y fichas, /admin/ajustes.
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- Estrellas: una por título (SPEC-NOCHE manda sobre el "×2" del SPEC). Dentro de
+  un link (tablas, tarjetas) no se enfocan solas para no anidar interactivos.
+- El pop-up de sponsor es una tarjeta flotante abajo (sin fondo que tape): así
+  nunca bloquea el scroll.
+- `fuente_tienda` / `fuente_instagram` se cambian desde Ajustes con confirmación;
+  no los cambié: siguen en "sheet".
+- Alta de admins: se pega el User UID que Toto copia de Supabase (no se pueden
+  listar ni crear usuarios de Auth sin service_role).
 - Plata en pestañas dentro de una sola pantalla ("Pagos y gastos", nombre del
   prototipo). Cuentas y comprobantes como renglones (no tabla) para que en el
   celular se vean el saldo y los botones sin deslizar.

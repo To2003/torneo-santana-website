@@ -1,16 +1,11 @@
-import { Encabezado } from '@/components/admin/shell'
 import { exigirRol } from '@/lib/admin/servidor'
+import { getPantallaAjustes } from '@/lib/admin/datos'
+import { createSessionClient } from '@/lib/supabase/sesion'
+import { AjustesPantalla } from '@/components/admin/ajustes/ajustes-pantalla'
 
 export const metadata = { title: 'Ajustes · Panel' }
 
 export default async function Pagina() {
   await exigirRol('admin')
-  return (
-    <>
-      <Encabezado titulo="Ajustes" />
-      <div className="wrap">
-        <div className="card"><div className="body"><p className="hint" style={{ margin: 0 }}>Esta pantalla todavía no está lista.</p></div></div>
-      </div>
-    </>
-  )
+  return <AjustesPantalla {...await getPantallaAjustes(await createSessionClient())} />
 }

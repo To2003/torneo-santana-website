@@ -8,7 +8,10 @@ import { EquiposPantalla } from '@/components/admin/equipos/equipos-pantalla'
 import { JugadoresPantalla } from '@/components/admin/jugadores/jugadores-pantalla'
 import { SancionesPantalla } from '@/components/admin/sanciones/sanciones-pantalla'
 import { PlataPantalla } from '@/components/admin/pagos/plata-pantalla'
-import { getEquiposAdmin, getTorneos } from '@/lib/admin/datos'
+import { getEquiposAdmin, getPantallaTienda, getTorneos } from '@/lib/admin/datos'
+import { SponsorsPantalla } from '@/components/admin/sponsors/sponsors-pantalla'
+import { TiendaPantalla } from '@/components/admin/tienda/tienda-pantalla'
+import { AjustesPantalla } from '@/components/admin/ajustes/ajustes-pantalla'
 
 // VISTA PREVIA LOCAL del panel, para revisar pantallas sin una sesión de admin.
 // - Solo existe si el servidor corre con ADMIN_VISTA_PREVIA=1 (en Vercel no
@@ -64,6 +67,22 @@ export default async function VistaPrevia({ params, searchParams }: {
       tokens={[{ equipo_id: a.id, token: 'token-de-ejemplo', creado_en: '2026-11-01' }]}
       datosPago={{}}
     />
+  } else if (pantalla === 'sponsors') {
+    // Sponsors se lee con anon; las estadísticas, si no se puede, quedan vacías
+    const { data: filas } = await sb.from('sponsors').select('id, nombre, activo, orden, nivel, logo_url, link, texto, desde, hasta')
+    const sponsors = (filas ?? []).map(f => ({ ...f, logo: null }))
+    const ejemplo = sponsors.length ? sponsors : [
+      { id: 1, nombre: 'Sponsor de ejemplo', activo: true, orden: 1, nivel: 'vip', logo_url: null, logo: null, link: 'https://ejemplo.com', texto: 'Texto corto de ejemplo', desde: null, hasta: null },
+      { id: 2, nombre: 'Otro de ejemplo', activo: false, orden: 2, nivel: 'tira', logo_url: null, logo: null, link: null, texto: null, desde: '2027-01-09', hasta: '2027-03-01' },
+    ]
+    contenido = <SponsorsPantalla soloLectura sponsors={ejemplo} stats={[{ sponsor_id: 1, clics_total: 42, clics_30d: 7 }]} popup={{ activo: false, frecuencia_horas: 24 }} />
+  } else if (pantalla === 'tienda') {
+    contenido = <TiendaPantalla soloLectura {...await getPantallaTienda(sb)} />
+  } else if (pantalla === 'ajustes') {
+    const [torneos, { data: config }] = await Promise.all([getTorneos(sb), sb.from('config').select('clave, valor')])
+    contenido = <AjustesPantalla soloLectura torneos={torneos}
+      config={Object.fromEntries((config ?? []).map(f => [f.clave, f.valor]))}
+      admins={[{ user_id: '00000000-0000-0000-0000-000000000000', nombre: 'Admin de ejemplo', rol: 'admin', creado_en: '' }]} />
   } else {
     notFound()
   }
