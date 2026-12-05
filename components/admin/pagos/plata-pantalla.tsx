@@ -1,14 +1,13 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { ComprobanteAdmin, PantallaPlata } from '@/lib/admin/datos'
 import type { Resultado } from '@/lib/admin/servidor'
 import { ETIQUETA_ESTADO, estadoComprobante, etiquetaMetodo, fechaCorta, METODOS, normalizarDatosPago, type DatosPago } from '@/lib/plata/esquema'
 import { comprimirImagen, extensionDe, TIPOS_COMPROBANTE, validarArchivo } from '@/lib/imagenes'
 import { createClient } from '@/lib/supabase/client'
 import { Encabezado } from '@/components/admin/shell'
-import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, pesos, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, pesos, useAccion, useAvisos } from '@/components/admin/ui'
 import {
   aprobarComprobante, crearGasto, crearOLRegenerarLink, generarCargos, guardarConcepto, guardarDatosPago,
   guardarItem, quitarGasto, quitarItem, rechazarComprobante, registrarPago, verArchivo,
@@ -21,27 +20,18 @@ const numero = (v: string) => Number(v.replace(/\./g, '').replace(',', '.'))
 export function PlataPantalla(props: PantallaPlata & { soloLectura?: boolean }) {
   const pendientes = props.comprobantes.filter(c => estadoComprobante(c.estado) === 'pendiente')
   const [seccion, setSeccion] = useState<Seccion>(pendientes.length ? 'comprobantes' : 'resumen')
-  const router = useRouter()
-  const { toast } = useAvisos()
-  const [pendiente, startTransition] = useTransition()
-
-  // Corre una acción y refresca; devuelve el resultado para quien necesite el dato
-  function correr<T>(accion: () => Promise<Resultado<T>>, ok: string, alTerminar?: (dato: T) => void) {
-    if (props.soloLectura) return toast('Vista previa: no se guarda nada')
-    startTransition(async () => {
-      const r = await accion()
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(ok)
-      alTerminar?.(r.data)
-      router.refresh()
-    })
+  // Cada acción con su clave: solo el botón tocado muestra que está trabajando,
+  // hasta que los números nuevos están en pantalla
+  const acc = useAccion(props.soloLectura)
+  function correr<T>(clave: string, accion: () => Promise<Resultado<T>>, ok: string, alTerminar?: (dato: T) => void) {
+    acc.correr(clave, accion, { ok, alTerminar })
   }
 
   const secciones: [Seccion, string][] = [
     ['resumen', 'Resumen'], ['comprobantes', `Comprobantes${pendientes.length ? ` (${pendientes.length})` : ''}`],
     ['cuotas', 'Cuotas'], ['links', 'Links'], ['gastos', 'Gastos'], ['inventario', 'Inventario'], ['datos', 'Datos de pago'],
   ]
-  const ctx = { ...props, correr, pendiente }
+  const ctx = { ...props, correr, pendiente: acc.pendiente, ocupado: acc.ocupado }
 
   return (
     <>
@@ -67,7 +57,8 @@ export function PlataPantalla(props: PantallaPlata & { soloLectura?: boolean }) 
 type Ctx = PantallaPlata & {
   soloLectura?: boolean
   pendiente: boolean
-  correr: <T>(accion: () => Promise<Resultado<T>>, ok: string, alTerminar?: (dato: T) => void) => void
+  ocupado: (clave: string) => boolean
+  correr: <T>(clave: string, accion: () => Promise<Resultado<T>>, ok: string, alTerminar?: (dato: T) => void) => void
 }
 
 function nombreEquipo(ctx: Ctx, id: number) {
@@ -178,8 +169,8 @@ function RegistrarPago({ ctx, equipoId, onCerrar }: { ctx: Ctx; equipoId: number
   const [cargos, setCargos] = useState<number[]>([])
   return (
     <Modal abierto titulo={`Registrar pago · ${nombreEquipo(ctx, equipoId)}`} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="pri" cargando={ctx.pendiente}
-        onClick={() => ctx.correr(() => registrarPago({ equipoId, monto: numero(monto), metodo, fecha, nota, cargoIds: cargos }), `${pesos(numero(monto))} registrado`, onCerrar)}>Registrar</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={ctx.pendiente}>Cancelar</Boton><Boton variante="pri" cargando={ctx.ocupado('pago')} trabajando="Registrando…"
+        onClick={() => ctx.correr('pago', () => registrarPago({ equipoId, monto: numero(monto), metodo, fecha, nota, cargoIds: cargos }), `${pesos(numero(monto))} registrado`, onCerrar)}>Registrar</Boton></>}>
       <p className="hint">Para lo que se cobra en la cancha. El método es un dato, no una condición: el pago se registra igual venga por donde venga.</p>
       <div className="row">
         <Campo etiqueta="Monto"><input inputMode="decimal" value={monto} onChange={e => setMonto(e.target.value)} /></Campo>
@@ -230,10 +221,13 @@ function Comprobantes(ctx: Ctx) {
   const pendientes = ctx.comprobantes.filter(c => estadoComprobante(c.estado) === 'pendiente')
   const revisados = ctx.comprobantes.filter(c => estadoComprobante(c.estado) !== 'pendiente').slice(0, 30)
 
+  const [abriendo, setAbriendo] = useState<number | null>(null)
   async function ver(c: ComprobanteAdmin) {
     if (ctx.soloLectura) return toast('Vista previa: no se abren archivos')
     if (!c.archivo_path) return toast('Este comprobante no tiene archivo', 'mal')
-    const r = await verArchivo(c.archivo_path)
+    setAbriendo(c.id)
+    const r = await verArchivo(c.archivo_path).catch(() => ({ ok: false as const, error: 'No se pudo conectar con el servidor.' }))
+    setAbriendo(null)
     if (!r.ok) return toast(r.error, 'mal')
     setArchivo({ url: r.data, pdf: /\.pdf($|\?)/i.test(c.archivo_path) })
   }
@@ -254,7 +248,7 @@ function Comprobantes(ctx: Ctx) {
         <span className="monto">{pesos(c.monto)}</span>
         {!conAcciones && <Pill tipo={estado === 'aprobado' ? 'on' : 'due'}>{ETIQUETA_ESTADO[estado].toUpperCase()}</Pill>}
         <div className="acciones">
-          <Boton chico onClick={() => ver(c)}>Ver</Boton>
+          <Boton chico cargando={abriendo === c.id} trabajando="Abriendo…" onClick={() => ver(c)}>Ver</Boton>
           {conAcciones && <>
             <Boton chico variante="pri" onClick={() => setAprobar(c)}>Aprobar</Boton>
             <Boton chico variante="danger" onClick={() => setRechazar(c)}>Rechazar</Boton>
@@ -298,8 +292,8 @@ function AprobarComprobante({ ctx, c, onCerrar }: { ctx: Ctx; c: ComprobanteAdmi
   const saldo = Number(ctx.deudas.find(d => d.equipo_id === c.equipo_id)?.saldo ?? 0)
   return (
     <Modal abierto titulo={`Aprobar ${pesos(c.monto)} · ${nombreEquipo(ctx, c.equipo_id)}`} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="pri" cargando={ctx.pendiente}
-        onClick={() => ctx.correr(() => aprobarComprobante(c.id, cargos), 'Comprobante aprobado · el pago ya se aplicó', onCerrar)}>Aprobar</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={ctx.pendiente}>Cancelar</Boton><Boton variante="pri" cargando={ctx.ocupado('aprobar')} trabajando="Aprobando…"
+        onClick={() => ctx.correr('aprobar', () => aprobarComprobante(c.id, cargos), 'Comprobante aprobado · el pago ya se aplicó', onCerrar)}>Aprobar</Boton></>}>
       {Number(c.monto) > saldo && <div className="warnbox" style={{ marginTop: 0, marginBottom: 10 }}>El monto ({pesos(c.monto)}) es mayor a lo que debe el equipo ({pesos(saldo)}). La base puede rechazarlo.</div>}
       <ElegirCargos ctx={ctx} equipoId={c.equipo_id} elegidos={cargos} setElegidos={setCargos} />
     </Modal>
@@ -310,8 +304,8 @@ function RechazarComprobante({ ctx, c, onCerrar }: { ctx: Ctx; c: ComprobanteAdm
   const [motivo, setMotivo] = useState('')
   return (
     <Modal abierto titulo={`Rechazar comprobante · ${nombreEquipo(ctx, c.equipo_id)}`} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="danger" cargando={ctx.pendiente} disabled={!motivo.trim()}
-        onClick={() => ctx.correr(() => rechazarComprobante(c.id, motivo), 'Comprobante rechazado', onCerrar)}>Rechazar</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={ctx.pendiente}>Cancelar</Boton><Boton variante="danger" cargando={ctx.ocupado('rechazar')} trabajando="Rechazando…" disabled={!motivo.trim()}
+        onClick={() => ctx.correr('rechazar', () => rechazarComprobante(c.id, motivo), 'Comprobante rechazado', onCerrar)}>Rechazar</Boton></>}>
       <Campo etiqueta="Motivo (el capitán lo ve en su página)">
         <input value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="No se lee el monto" autoFocus />
       </Campo>
@@ -347,8 +341,8 @@ function Cuotas(ctx: Ctx) {
           <Campo etiqueta="Período"><input value={periodo} onChange={e => setPeriodo(e.target.value)} placeholder="Fecha 9" /></Campo>
           <Campo etiqueta="Monto por equipo"><input inputMode="decimal" value={monto} onChange={e => setMonto(e.target.value)} placeholder="Sin valor por defecto" /></Campo>
           <Campo etiqueta="Vence (opcional)"><input type="date" value={vence} onChange={e => setVence(e.target.value)} /></Campo>
-          <Boton className="fijo" variante="pri" disabled={torneoId === '' || conceptoId === ''} cargando={ctx.pendiente}
-            onClick={() => torneoId !== '' && conceptoId !== '' && ctx.correr(() => generarCargos({ torneoId, conceptoId, periodo, monto: numero(monto), vence: vence || null }), `Cuotas de “${periodo}” generadas`)}>Generar</Boton>
+          <Boton className="fijo" variante="pri" disabled={torneoId === '' || conceptoId === ''} cargando={ctx.ocupado('cuotas')} trabajando="Generando…"
+            onClick={() => torneoId !== '' && conceptoId !== '' && ctx.correr('cuotas', () => generarCargos({ torneoId, conceptoId, periodo, monto: numero(monto), vence: vence || null }), `Cuotas de “${periodo}” generadas`)}>Generar</Boton>
         </div>
       </Tarjeta>
       <Tarjeta titulo="Conceptos" extra={<Boton chico onClick={() => setConcepto({ nombre: '', monto: '', activo: true })}>Nuevo concepto</Boton>}>
@@ -364,7 +358,7 @@ function Cuotas(ctx: Ctx) {
       </Tarjeta>
       {concepto && (
         <Modal abierto titulo={concepto.id ? 'Editar concepto' : 'Nuevo concepto'} onCerrar={() => setConcepto(null)}
-          pie={<><Boton onClick={() => setConcepto(null)}>Cancelar</Boton><Boton variante="pri" onClick={() => ctx.correr(
+          pie={<><Boton onClick={() => setConcepto(null)} disabled={ctx.pendiente}>Cancelar</Boton><Boton variante="pri" cargando={ctx.ocupado('concepto')} onClick={() => ctx.correr('concepto',
             () => guardarConcepto({ id: concepto.id, nombre: concepto.nombre, montoSugerido: concepto.monto ? numero(concepto.monto) : null, activo: concepto.activo }),
             'Concepto guardado', () => setConcepto(null))}>Guardar</Boton></>}>
           <div className="pila">
@@ -399,7 +393,7 @@ function Links(ctx: Ctx) {
   }
   async function regenerar(equipoId: number, nombre: string) {
     const ok = await confirmar({ titulo: 'Cambiar el link', mensaje: `El link viejo de ${nombre} deja de andar. Usalo si el link se filtró.`, confirmar: 'Cambiar link', peligro: true })
-    if (ok) ctx.correr(() => crearOLRegenerarLink(equipoId, true), 'Link nuevo creado: mandáselo al capitán')
+    if (ok) ctx.correr(`link-${equipoId}`, () => crearOLRegenerarLink(equipoId, true), 'Link nuevo creado: mandáselo al capitán')
   }
 
   return (
@@ -415,8 +409,8 @@ function Links(ctx: Ctx) {
                 {t ? <>
                   <Boton chico onClick={() => copiar(link(t.token))}>Copiar link</Boton>
                   <Boton chico onClick={() => whatsapp(e.id, e.nombre, t.token)}>WhatsApp</Boton>
-                  <Boton chico variante="danger" onClick={() => regenerar(e.id, e.nombre)}>Cambiar</Boton>
-                </> : <Boton chico variante="pri" onClick={() => ctx.correr(() => crearOLRegenerarLink(e.id, false), 'Link creado')}>Crear link</Boton>}
+                  <Boton chico variante="danger" cargando={ctx.ocupado(`link-${e.id}`)} trabajando="Cambiando…" onClick={() => regenerar(e.id, e.nombre)}>Cambiar</Boton>
+                </> : <Boton chico variante="pri" cargando={ctx.ocupado(`link-${e.id}`)} trabajando="Creando…" onClick={() => ctx.correr(`link-${e.id}`, () => crearOLRegenerarLink(e.id, false), 'Link creado')}>Crear link</Boton>}
               </div></td>
             </tr>
           )
@@ -435,9 +429,8 @@ function Gastos(ctx: Ctx) {
   const [subiendo, setSubiendo] = useState(false)
 
   async function agregar() {
-    if (ctx.soloLectura) return toast('Vista previa: no se guarda nada')
     let comprobante: string | null = null
-    if (archivo) {
+    if (archivo && !ctx.soloLectura) {
       const malo = validarArchivo(archivo, TIPOS_COMPROBANTE)
       if (malo) return toast(malo, 'mal')
       setSubiendo(true)
@@ -448,12 +441,15 @@ function Gastos(ctx: Ctx) {
       if (error) return toast('No se pudo subir el comprobante del gasto. Podés cargarlo sin archivo.', 'mal')
       comprobante = `comprobantes/${ruta}`
     }
-    ctx.correr(() => crearGasto({ torneoId: g.torneoId, fecha: g.fecha, categoria: g.categoria, descripcion: g.descripcion, monto: numero(g.monto), comprobante }),
+    ctx.correr('gasto', () => crearGasto({ torneoId: g.torneoId, fecha: g.fecha, categoria: g.categoria, descripcion: g.descripcion, monto: numero(g.monto), comprobante }),
       'Gasto agregado', () => { setG({ ...g, descripcion: '', monto: '' }); setArchivo(null) })
   }
 
+  const [abriendo, setAbriendo] = useState<string | null>(null)
   async function ver(path: string) {
-    const r = await verArchivo(path)
+    setAbriendo(path)
+    const r = await verArchivo(path).catch(() => ({ ok: false as const, error: 'No se pudo conectar con el servidor.' }))
+    setAbriendo(null)
     if (!r.ok) return toast(r.error, 'mal')
     window.open(r.data, '_blank', 'noopener,noreferrer')
   }
@@ -472,7 +468,7 @@ function Gastos(ctx: Ctx) {
           <Campo etiqueta="Detalle" style={{ flex: '2 1 220px' }}><input value={g.descripcion} onChange={e => setG({ ...g, descripcion: e.target.value })} placeholder="Alquiler fecha 8" /></Campo>
           <Campo etiqueta="Monto" style={{ flex: '0 1 140px' }}><input inputMode="decimal" value={g.monto} onChange={e => setG({ ...g, monto: e.target.value })} /></Campo>
           <Campo etiqueta="Comprobante (opcional)" style={{ flex: '1 1 200px' }}><input type="file" accept="image/*,application/pdf" onChange={e => setArchivo(e.target.files?.[0] ?? null)} /></Campo>
-          <Boton className="fijo" variante="pri" onClick={agregar} cargando={subiendo || ctx.pendiente}>Agregar</Boton>
+          <Boton className="fijo" variante="pri" onClick={agregar} cargando={subiendo || ctx.ocupado('gasto')} trabajando={subiendo ? 'Subiendo comprobante…' : 'Agregando…'}>Agregar</Boton>
         </div>
       </Tarjeta>
       <Tarjeta titulo="Gastos" extra={<Pill>{pesos(ctx.gastos.reduce((a, x) => a + Number(x.monto), 0))}</Pill>}>
@@ -483,8 +479,8 @@ function Gastos(ctx: Ctx) {
               <tr key={x.id}><td>{fechaCorta(x.fecha ?? undefined)}</td><td><Pill>{x.categoria ?? '—'}</Pill></td><td>{x.descripcion}</td>
                 <td className="num">{pesos(x.monto)}</td>
                 <td className="num"><div className="acciones">
-                  {x.comprobante_url && <Boton chico onClick={() => ver(x.comprobante_url!)}>Comprobante</Boton>}
-                  <Boton chico variante="danger" onClick={async () => { if (await confirmar({ titulo: 'Quitar gasto', mensaje: `¿Quitar “${x.descripcion ?? x.categoria}” de ${pesos(x.monto)}?`, confirmar: 'Quitar', peligro: true })) ctx.correr(() => quitarGasto(x.id), 'Gasto quitado') }}>Quitar</Boton>
+                  {x.comprobante_url && <Boton chico cargando={abriendo === x.comprobante_url} trabajando="Abriendo…" onClick={() => ver(x.comprobante_url!)}>Comprobante</Boton>}
+                  <Boton chico variante="danger" onClick={async () => { if (await confirmar({ titulo: 'Quitar gasto', mensaje: `¿Quitar “${x.descripcion ?? x.categoria}” de ${pesos(x.monto)}?`, confirmar: 'Quitar', peligro: true })) ctx.correr(`gasto-${x.id}`, () => quitarGasto(x.id), 'Gasto quitado') }} cargando={ctx.ocupado(`gasto-${x.id}`)} trabajando="Quitando…">Quitar</Boton>
                 </div></td></tr>
             ))}</tbody>
           </table></div>
@@ -509,7 +505,7 @@ function Inventario(ctx: Ctx) {
               <tr key={x.id}><td><b>{x.item}</b></td><td className="num">{x.cantidad ?? '—'}</td><td>{x.estado ? <Pill>{x.estado}</Pill> : '—'}</td><td className="muted">{x.nota}</td>
                 <td className="num"><div className="acciones">
                   <Boton chico onClick={() => setItem({ id: x.id, item: x.item, cantidad: x.cantidad?.toString() ?? '', estado: x.estado ?? '', nota: x.nota ?? '' })}>Editar</Boton>
-                  <Boton chico variante="danger" onClick={async () => { if (await confirmar({ titulo: 'Quitar ítem', mensaje: `¿Quitar “${x.item}”?`, confirmar: 'Quitar', peligro: true })) ctx.correr(() => quitarItem(x.id), 'Ítem quitado') }}>Quitar</Boton>
+                  <Boton chico variante="danger" onClick={async () => { if (await confirmar({ titulo: 'Quitar ítem', mensaje: `¿Quitar “${x.item}”?`, confirmar: 'Quitar', peligro: true })) ctx.correr(`item-${x.id}`, () => quitarItem(x.id), 'Ítem quitado') }} cargando={ctx.ocupado(`item-${x.id}`)} trabajando="Quitando…">Quitar</Boton>
                 </div></td></tr>
             ))}</tbody>
           </table></div>
@@ -517,7 +513,7 @@ function Inventario(ctx: Ctx) {
       </Tarjeta>
       {item && (
         <Modal abierto titulo={item.id ? 'Editar ítem' : 'Nuevo ítem'} onCerrar={() => setItem(null)}
-          pie={<><Boton onClick={() => setItem(null)}>Cancelar</Boton><Boton variante="pri" onClick={() => ctx.correr(
+          pie={<><Boton onClick={() => setItem(null)} disabled={ctx.pendiente}>Cancelar</Boton><Boton variante="pri" cargando={ctx.ocupado('item')} onClick={() => ctx.correr('item',
             () => guardarItem({ id: item.id, item: item.item, cantidad: item.cantidad === '' ? null : Number(item.cantidad), estado: item.estado, nota: item.nota }),
             'Inventario actualizado', () => setItem(null))}>Guardar</Boton></>}>
           <div className="pila">
@@ -549,7 +545,7 @@ function DatosDePago(ctx: Ctx) {
         {campo('titular', 'Titular de la cuenta')}
         <div className="row">{campo('efectivo_donde', 'Efectivo: dónde', undefined, 'Mesa de control, Maestro Santana 335')}{campo('efectivo_cuando', 'Efectivo: cuándo', undefined, 'Domingos desde las 13:30')}</div>
         {campo('whatsapp', 'WhatsApp de la organización', 'Con código de área, por ejemplo 5491112345678')}
-        <div><Boton variante="pri" cargando={ctx.pendiente} onClick={() => ctx.correr(() => guardarDatosPago(d, ctx.datosPago), 'Datos de pago guardados')}>Guardar</Boton></div>
+        <div><Boton variante="pri" cargando={ctx.ocupado('datos')} onClick={() => ctx.correr('datos', () => guardarDatosPago(d, ctx.datosPago), 'Datos de pago guardados')}>Guardar</Boton></div>
       </div>
     </Tarjeta>
   )

@@ -173,7 +173,8 @@
   border: 1px solid var(--line); border-radius: 9px; padding: 6px 2px; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums }
 .adm .match .sel select:disabled { opacity: .8 }
 .adm .match select.mvp { width: 100%; min-height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; font-size: 13px }
-.adm .match .estado { font-size: 11.5px; color: var(--muted); min-height: 16px }
+.adm .match .estado { font-size: 11.5px; color: var(--muted); min-height: 16px; display: inline-flex; align-items: center; gap: 5px }
+.adm .match .estado .spin { width: 11px; height: 11px; flex-basis: 11px }
 .adm .match .estado.ok { color: var(--good) }
 .adm .match .estado.mal { color: var(--crit); font-weight: 600 }
 .adm .match.libre { grid-template-areas: "hora loc free free free free free"; opacity: .75 }
@@ -246,4 +247,22 @@
 @media (max-width: 600px) {
   .adm .fila .acciones { flex: 1 1 100%; justify-content: stretch }
   .adm .fila .acciones > .btn { flex: 1 1 0 }
+}
+
+/* --- Respuesta inmediata (tanda 2, T1) ------------------------------------- */
+.adm .spin { width: 14px; height: 14px; flex: 0 0 14px; border-radius: 50%; border: 2px solid currentColor;
+  border-right-color: transparent; animation: adm-giro .7s linear infinite; opacity: .85 }
+.adm .btn.trabajando { opacity: 1 }
+.adm .btn.trabajando:disabled { opacity: .8; cursor: progress }
+.adm .sw.ocupado { cursor: progress; opacity: .7 }
+.adm .fila.ocupada, .adm tr.ocupada, .adm .tcard.ocupada { opacity: .6; transition: opacity .1s }
+@keyframes adm-giro { to { transform: rotate(360deg) } }
+/* Barra fina de progreso arriba mientras carga otra pantalla del panel */
+.adm .barra-carga { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 50; pointer-events: none; overflow: hidden }
+.adm .barra-carga::before { content: ""; position: absolute; inset: 0; width: 40%; background: var(--accent);
+  animation: adm-barra 1.1s ease-in-out infinite }
+@keyframes adm-barra { from { transform: translateX(-100%) } to { transform: translateX(250%) } }
+@media (prefers-reduced-motion: reduce) {
+  .adm .spin { animation-duration: 2s }
+  .adm .barra-carga::before { animation: none; width: 100%; opacity: .7 }
 }

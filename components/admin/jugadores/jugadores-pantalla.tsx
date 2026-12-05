@@ -1,22 +1,19 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState } from 'react'
 import type { JugadorAdmin, PantallaPlantel } from '@/lib/admin/datos'
-import type { Resultado } from '@/lib/admin/servidor'
 import { coincide } from '@/lib/texto'
 import { Encabezado } from '@/components/admin/shell'
 import { SelectorTorneo } from '@/components/admin/selector-torneo'
-import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Spinner, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { crearJugador, editarJugador, quitarDeEquipo, sumarAEquipo, type DatosJugador } from '@/app/admin/(panel)/jugadores/acciones'
 
 type Dialogo = { tipo: 'nuevo' } | { tipo: 'editar'; jugador: JugadorAdmin } | { tipo: 'sumar'; jugador: JugadorAdmin } | null
 
 export function JugadoresPantalla({ torneos, torneo, equipos, inscripciones, plantel, jugadores, soloLectura, rutaBase = '/admin/jugadores' }:
   PantallaPlantel & { soloLectura?: boolean; rutaBase?: string }) {
-  const router = useRouter()
-  const { toast, confirmar } = useAvisos()
-  const [, startTransition] = useTransition()
+  const { confirmar } = useAvisos()
+  const { correr, ocupado, pendiente } = useAccion(soloLectura)
   const [busqueda, setBusqueda] = useState('')
   const [soloDelTorneo, setSoloDelTorneo] = useState(true)
   const [dialogo, setDialogo] = useState<Dialogo>(null)
@@ -39,20 +36,9 @@ export function JugadoresPantalla({ torneos, torneo, equipos, inscripciones, pla
     return inscripciones.filter(i => !zonasOcupadas.has(i.zona)).map(i => ({ ...i, equipo: equipo(i.equipo_id) }))
   }
 
-  function correr(accion: () => Promise<Resultado>, ok: string, alTerminar?: () => void) {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
-    startTransition(async () => {
-      const r = await accion()
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(ok)
-      alTerminar?.()
-      router.refresh()
-    })
-  }
-
   async function quitar(j: JugadorAdmin, plantelId: number, nombreEquipo: string) {
     const ok = await confirmar({ titulo: 'Sacar del equipo', mensaje: `¿Sacar a ${j.nombre} de ${nombreEquipo}?`, confirmar: 'Sacar', peligro: true })
-    if (ok) correr(() => quitarDeEquipo(plantelId), `${j.nombre} ya no está en ${nombreEquipo}`)
+    if (ok) correr(`sacar-${plantelId}`, () => quitarDeEquipo(plantelId), { ok: `${j.nombre} ya no está en ${nombreEquipo}` })
   }
 
   return (
@@ -92,10 +78,12 @@ export function JugadoresPantalla({ torneos, torneo, equipos, inscripciones, pla
                           {filas.map(f => {
                             const e = equipo(f.equipo_id)
                             return (
-                              <span key={f.id} className="chip">
+                              <span key={f.id} className="chip" aria-busy={ocupado(`sacar-${f.id}`) || undefined} style={ocupado(`sacar-${f.id}`) ? { opacity: .6 } : undefined}>
                                 <Escudo nombre={e?.nombre ?? '?'} color={e?.color} logo={e?.logo} tamano="sm" />
                                 <b>{e?.nombre}</b>{f.zona !== '-' && <span className="z">{f.zona}</span>}
-                                <button type="button" aria-label={`Sacar de ${e?.nombre}`} title="Sacar de este equipo" onClick={() => quitar(j, f.id, e?.nombre ?? '')}>×</button>
+                                {ocupado(`sacar-${f.id}`)
+                                  ? <span style={{ display: 'inline-flex', padding: '0 6px' }} role="status" aria-label="Sacando…"><Spinner /></span>
+                                  : <button type="button" disabled={pendiente} aria-label={`Sacar de ${e?.nombre}`} title="Sacar de este equipo" onClick={() => quitar(j, f.id, e?.nombre ?? '')}>×</button>}
                               </span>
                             )
                           })}
@@ -121,34 +109,35 @@ export function JugadoresPantalla({ torneos, torneo, equipos, inscripciones, pla
           jugador={dialogo.tipo === 'editar' ? dialogo.jugador : null}
           equiposDelTorneo={inscripciones.map(i => ({ id: i.equipo_id, nombre: equipo(i.equipo_id)?.nombre ?? '?', zona: i.zona }))}
           onCerrar={() => setDialogo(null)}
-          onGuardar={(d, equipoId) => correr(
+          guardando={ocupado('guardar')}
+          onGuardar={(d, equipoId) => correr('guardar',
             () => (dialogo.tipo === 'editar' ? editarJugador(dialogo.jugador.id, d) : crearJugador(d, torneo?.id ?? null, equipoId)),
-            dialogo.tipo === 'editar' ? 'Jugador actualizado' : `${d.nombre} agregado`,
-            () => setDialogo(null)
+            { ok: dialogo.tipo === 'editar' ? 'Jugador guardado' : `${d.nombre} agregado`, alTerminar: () => setDialogo(null) }
           )}
         />
       )}
       {dialogo?.tipo === 'sumar' && torneo && (
         <SumarAEquipo jugador={dialogo.jugador} ocupados={filasDe(dialogo.jugador.id).map(f => `${equipo(f.equipo_id)?.nombre} (zona ${f.zona})`)}
           opciones={disponibles(dialogo.jugador).map(i => ({ id: i.equipo_id, nombre: i.equipo?.nombre ?? '?', zona: i.zona }))}
-          onCerrar={() => setDialogo(null)}
-          onSumar={equipoId => correr(() => sumarAEquipo(torneo.id, dialogo.jugador.id, equipoId), `${dialogo.jugador.nombre} sumado`, () => setDialogo(null))} />
+          onCerrar={() => setDialogo(null)} sumando={ocupado('sumar')}
+          onSumar={equipoId => correr('sumar', () => sumarAEquipo(torneo.id, dialogo.jugador.id, equipoId), { ok: `${dialogo.jugador.nombre} sumado`, alTerminar: () => setDialogo(null) })} />
       )}
     </>
   )
 }
 
-function FormJugador({ jugador, equiposDelTorneo, onCerrar, onGuardar }: {
+function FormJugador({ jugador, equiposDelTorneo, onCerrar, onGuardar, guardando }: {
   jugador: JugadorAdmin | null
   equiposDelTorneo: { id: number; nombre: string; zona: string }[]
   onCerrar: () => void
+  guardando: boolean
   onGuardar: (d: DatosJugador, equipoId: number | null) => void
 }) {
   const [d, setD] = useState<DatosJugador>({ nombre: jugador?.nombre ?? '', apodo: jugador?.apodo ?? '', numero: jugador?.numero ?? null, activo: jugador?.activo ?? true })
   const [equipoId, setEquipoId] = useState<number | null>(null)
   return (
     <Modal abierto titulo={jugador ? `Editar ${jugador.nombre}` : 'Nuevo jugador'} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="pri" onClick={() => onGuardar(d, equipoId)}>{jugador ? 'Guardar' : 'Crear'}</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={guardando}>Cancelar</Boton><Boton variante="pri" cargando={guardando} trabajando={jugador ? 'Guardando…' : 'Creando…'} onClick={() => onGuardar(d, equipoId)}>{jugador ? 'Guardar' : 'Crear'}</Boton></>}>
       <div className="pila">
         <Campo etiqueta="Nombre y apellido"><input value={d.nombre} onChange={e => setD({ ...d, nombre: e.target.value })} /></Campo>
         <div className="row">
@@ -175,14 +164,14 @@ function FormJugador({ jugador, equiposDelTorneo, onCerrar, onGuardar }: {
   )
 }
 
-function SumarAEquipo({ jugador, ocupados, opciones, onCerrar, onSumar }: {
+function SumarAEquipo({ jugador, ocupados, opciones, onCerrar, onSumar, sumando }: {
   jugador: JugadorAdmin; ocupados: string[]; opciones: { id: number; nombre: string; zona: string }[]
-  onCerrar: () => void; onSumar: (equipoId: number) => void
+  onCerrar: () => void; onSumar: (equipoId: number) => void; sumando: boolean
 }) {
   const [equipoId, setEquipoId] = useState(opciones[0]?.id)
   return (
     <Modal abierto titulo="Sumar a otro equipo" onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="pri" disabled={!equipoId} onClick={() => equipoId && onSumar(equipoId)}>Sumar</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={sumando}>Cancelar</Boton><Boton variante="pri" disabled={!equipoId} cargando={sumando} trabajando="Sumando…" onClick={() => equipoId && onSumar(equipoId)}>Sumar</Boton></>}>
       <p className="hint">
         {jugador.nombre}{ocupados.length ? ` ya juega en ${ocupados.join(', ')}.` : ' todavía no tiene equipo en este torneo.'} Solo aparecen equipos de zonas donde no esté.
       </p>

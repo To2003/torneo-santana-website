@@ -1,11 +1,9 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useOptimistic, useState } from 'react'
 import type { PantallaAjustes, TorneoAdmin } from '@/lib/admin/datos'
-import type { Resultado } from '@/lib/admin/servidor'
 import { Encabezado } from '@/components/admin/shell'
-import { Boton, Campo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, InterruptorAccion, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { cambiarRolAdmin, guardarConfig, guardarPuntaje, quitarAdmin, vincularAdmin } from '@/app/admin/(panel)/ajustes/acciones'
 
 const SECCIONES: [string, string, string][] = [
@@ -17,25 +15,13 @@ const SECCIONES: [string, string, string][] = [
 ]
 
 export function AjustesPantalla({ config, torneos, admins, soloLectura }: PantallaAjustes & { soloLectura?: boolean }) {
-  const router = useRouter()
-  const { toast, confirmar } = useAvisos()
-  const [pendiente, startTransition] = useTransition()
+  const { confirmar } = useAvisos()
+  const { correr, ocupado, pendiente } = useAccion(soloLectura)
   const horarios = (config.horarios_fecha ?? {}) as { dia?: string; desde?: string; lugar?: string }
   const asc = (config.ascensos_descensos ?? {}) as { bajan?: number | null; suben?: number | null }
   const [h, setH] = useState({ dia: horarios.dia ?? '', desde: horarios.desde ?? '', lugar: horarios.lugar ?? '' })
   const [a, setA] = useState({ bajan: asc.bajan?.toString() ?? '', suben: asc.suben?.toString() ?? '' })
   const [nuevo, setNuevo] = useState<{ userId: string; nombre: string; rol: string } | null>(null)
-
-  function correr(accion: () => Promise<Resultado>, ok: string, alTerminar?: () => void) {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
-    startTransition(async () => {
-      const r = await accion()
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(ok)
-      alTerminar?.()
-      router.refresh()
-    })
-  }
 
   async function cambiarFuente(clave: 'fuente_tienda' | 'fuente_instagram', nombre: string) {
     const actual = config[clave] === 'db' ? 'db' : 'sheet'
@@ -47,7 +33,7 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
         : `El sitio vuelve a mostrar ${nombre.toLowerCase()} del Google Sheet.`,
       confirmar: 'Cambiar',
     })
-    if (ok) correr(() => guardarConfig(clave, nueva), `${nombre}: ahora sale ${nueva === 'db' ? 'de la base' : 'del Sheet'}`)
+    if (ok) correr(clave, () => guardarConfig(clave, nueva), { ok: `${nombre}: ahora sale ${nueva === 'db' ? 'de la base' : 'del Sheet'}` })
   }
 
   const num = (v: string) => (v.trim() === '' ? null : Number(v))
@@ -60,8 +46,8 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
           <p className="hint">Prendé y apagá lo que se ve en la página pública sin tocar código.</p>
           {SECCIONES.map(([clave, nombre, ayuda]) => (
             <div key={clave} className="tog" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
-              <Interruptor activo={config[clave] !== false} etiqueta={nombre}
-                onCambio={v => correr(() => guardarConfig(clave, v), `${nombre} ${v ? 'visible' : 'oculta'}`)} />
+              <InterruptorAccion activo={config[clave] !== false} etiqueta={nombre} soloLectura={soloLectura}
+                accion={v => guardarConfig(clave, v)} mensaje={v => `${nombre} ${v ? 'visible' : 'oculta'}`} />
               <span><b>{nombre}</b> <span className="muted" style={{ fontSize: 12.5 }}>· {ayuda}</span></span>
             </div>
           ))}
@@ -73,7 +59,7 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
             <div key={clave} className="row" style={{ alignItems: 'center', padding: '8px 0' }}>
               <b style={{ flex: '1 1 120px' }}>{nombre}</b>
               <Pill tipo={config[clave] === 'db' ? 'on' : 'warnp'}>{config[clave] === 'db' ? 'BASE' : 'SHEET'}</Pill>
-              <Boton chico className="fijo" onClick={() => cambiarFuente(clave, nombre)}>{config[clave] === 'db' ? 'Volver al Sheet' : 'Pasar a la base'}</Boton>
+              <Boton chico className="fijo" cargando={ocupado(clave)} trabajando="Cambiando…" onClick={() => cambiarFuente(clave, nombre)}>{config[clave] === 'db' ? 'Volver al Sheet' : 'Pasar a la base'}</Boton>
             </div>
           ))}
         </Tarjeta>
@@ -84,7 +70,7 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
             <Campo etiqueta="Día"><input value={h.dia} onChange={e => setH({ ...h, dia: e.target.value })} placeholder="domingo" /></Campo>
             <Campo etiqueta="Desde"><input value={h.desde} inputMode="numeric" onChange={e => setH({ ...h, desde: e.target.value })} placeholder="13:30" /></Campo>
             <Campo etiqueta="Lugar" style={{ flex: '2 1 220px' }}><input value={h.lugar} onChange={e => setH({ ...h, lugar: e.target.value })} /></Campo>
-            <Boton className="fijo" variante="pri" cargando={pendiente} onClick={() => correr(() => guardarConfig('horarios_fecha', h), 'Horario guardado')}>Guardar</Boton>
+            <Boton className="fijo" variante="pri" cargando={ocupado('horarios')} onClick={() => correr('horarios', () => guardarConfig('horarios_fecha', h), { ok: 'Guardado' })}>Guardar</Boton>
           </div>
         </Tarjeta>
 
@@ -93,37 +79,26 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
           <div className="row">
             <Campo etiqueta="Bajan de A"><input type="number" min={0} inputMode="numeric" value={a.bajan} onChange={e => setA({ ...a, bajan: e.target.value })} /></Campo>
             <Campo etiqueta="Suben de B"><input type="number" min={0} inputMode="numeric" value={a.suben} onChange={e => setA({ ...a, suben: e.target.value })} /></Campo>
-            <Boton className="fijo" variante="pri" onClick={() => correr(() => guardarConfig('ascensos_descensos', { bajan: num(a.bajan), suben: num(a.suben) }), 'Guardado')}>Guardar</Boton>
+            <Boton className="fijo" variante="pri" cargando={ocupado('ascensos')} onClick={() => correr('ascensos', () => guardarConfig('ascensos_descensos', { bajan: num(a.bajan), suben: num(a.suben) }), { ok: 'Guardado' })}>Guardar</Boton>
           </div>
         </Tarjeta>
 
         <Tarjeta titulo="Puntaje por torneo">
           <p className="hint">Si cambiás un número, todas las posiciones de ese torneo se recalculan solas.</p>
-          {torneos.length === 0 ? <Vacio>No hay torneos.</Vacio> : torneos.map(t => <FilaPuntaje key={t.id} torneo={t} onGuardar={p => correr(() => guardarPuntaje(t.id, p), `Puntaje de ${t.nombre} guardado`)} />)}
+          {torneos.length === 0 ? <Vacio>No hay torneos.</Vacio> : torneos.map(t => <FilaPuntaje key={t.id} torneo={t} guardando={ocupado(`puntaje-${t.id}`)} onGuardar={p => correr(`puntaje-${t.id}`, () => guardarPuntaje(t.id, p), { ok: `Puntaje de ${t.nombre} guardado · la tabla se recalculó` })} />)}
         </Tarjeta>
 
         <Tarjeta titulo="Quién entra al panel" extra={<Boton chico onClick={() => setNuevo({ userId: '', nombre: '', rol: 'resultados' })}>Sumar persona</Boton>}>
           <p className="hint">“Solo resultados” ve la carga de fecha y nada más: ni plata ni sponsors.</p>
           <div className="filas">
-            {admins.map(x => (
-              <div key={x.user_id} className="fila">
-                <span className="principal"><span style={{ minWidth: 0 }}><b>{x.nombre || 'Sin nombre'}</b><span className="detalle">{x.user_id}</span></span></span>
-                <select className="ctrl fijo" style={{ width: 'auto' }} aria-label={`Permiso de ${x.nombre}`} value={x.rol}
-                  onChange={e => correr(() => cambiarRolAdmin(x.user_id, e.target.value), 'Permiso cambiado')}>
-                  <option value="admin">Administrador</option><option value="resultados">Solo resultados</option>
-                </select>
-                <div className="acciones">
-                  <Boton chico variante="danger" onClick={async () => { if (await confirmar({ titulo: 'Sacar del panel', mensaje: `${x.nombre || 'Esta persona'} no va a poder entrar más al panel.`, confirmar: 'Sacar', peligro: true })) correr(() => quitarAdmin(x.user_id), 'Ya no entra al panel') }}>Sacar</Boton>
-                </div>
-              </div>
-            ))}
+            {admins.map(x => <FilaAdmin key={x.user_id} x={x} soloLectura={soloLectura} />)}
           </div>
         </Tarjeta>
       </div>
 
       {nuevo && (
         <Modal abierto titulo="Sumar al panel" onCerrar={() => setNuevo(null)}
-          pie={<><Boton onClick={() => setNuevo(null)}>Cancelar</Boton><Boton variante="pri" onClick={() => correr(() => vincularAdmin(nuevo.userId, nuevo.nombre, nuevo.rol), `${nuevo.nombre} ya puede entrar`, () => setNuevo(null))}>Sumar</Boton></>}>
+          pie={<><Boton onClick={() => setNuevo(null)} disabled={pendiente}>Cancelar</Boton><Boton variante="pri" cargando={ocupado('vincular')} trabajando="Sumando…" onClick={() => correr('vincular', () => vincularAdmin(nuevo.userId, nuevo.nombre, nuevo.rol), { ok: `${nuevo.nombre} ya puede entrar`, alTerminar: () => setNuevo(null) })}>Sumar</Boton></>}>
           <ol className="hint" style={{ paddingLeft: 18 }}>
             <li>Toto crea el usuario (mail y contraseña) en Supabase → Authentication → Users.</li>
             <li>Copia el “User UID” de esa persona y lo pega acá.</li>
@@ -139,7 +114,26 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
   )
 }
 
-function FilaPuntaje({ torneo, onGuardar }: { torneo: TorneoAdmin; onGuardar: (p: { pts_g20: number; pts_g21: number; pts_p12: number; pts_p02: number }) => void }) {
+function FilaAdmin({ x, soloLectura }: { x: PantallaAjustes['admins'][number]; soloLectura?: boolean }) {
+  const { confirmar } = useAvisos()
+  const { correr, ocupado, pendiente } = useAccion(soloLectura)
+  // El permiso cambia en el acto; si la base lo rechaza, vuelve al anterior
+  const [rol, setRol] = useOptimistic(x.rol)
+  return (
+    <div className={`fila${pendiente ? ' ocupada' : ''}`} aria-busy={pendiente || undefined}>
+      <span className="principal"><span style={{ minWidth: 0 }}><b>{x.nombre || 'Sin nombre'}</b><span className="detalle">{x.user_id}</span></span></span>
+      <select className="ctrl fijo" style={{ width: 'auto' }} aria-label={`Permiso de ${x.nombre}`} value={rol} disabled={pendiente}
+        onChange={e => { const nuevo = e.target.value; correr('rol', () => cambiarRolAdmin(x.user_id, nuevo), { optimista: () => setRol(nuevo), ok: 'Permiso cambiado' }) }}>
+        <option value="admin">Administrador</option><option value="resultados">Solo resultados</option>
+      </select>
+      <div className="acciones">
+        <Boton chico variante="danger" disabled={pendiente} cargando={ocupado('sacar')} trabajando="Sacando…" onClick={async () => { if (await confirmar({ titulo: 'Sacar del panel', mensaje: `${x.nombre || 'Esta persona'} no va a poder entrar más al panel.`, confirmar: 'Sacar', peligro: true })) correr('sacar', () => quitarAdmin(x.user_id), { ok: 'Ya no entra al panel' }) }}>Sacar</Boton>
+      </div>
+    </div>
+  )
+}
+
+function FilaPuntaje({ torneo, onGuardar, guardando }: { torneo: TorneoAdmin; guardando: boolean; onGuardar: (p: { pts_g20: number; pts_g21: number; pts_p12: number; pts_p02: number }) => void }) {
   const [p, setP] = useState({ pts_g20: torneo.pts_g20, pts_g21: torneo.pts_g21, pts_p12: torneo.pts_p12, pts_p02: torneo.pts_p02 })
   const cambio = p.pts_g20 !== torneo.pts_g20 || p.pts_g21 !== torneo.pts_g21 || p.pts_p12 !== torneo.pts_p12 || p.pts_p02 !== torneo.pts_p02
   const campo = (k: keyof typeof p, etiqueta: string) => (
@@ -149,7 +143,7 @@ function FilaPuntaje({ torneo, onGuardar }: { torneo: TorneoAdmin; onGuardar: (p
     <div className="row" style={{ alignItems: 'flex-end', padding: '8px 0', borderBottom: '1px solid var(--line)' }}>
       <b style={{ flex: '2 1 180px', alignSelf: 'center' }}>{torneo.nombre}</b>
       {campo('pts_g20', 'Ganar 2-0')}{campo('pts_g21', 'Ganar 2-1')}{campo('pts_p12', 'Perder 1-2')}{campo('pts_p02', 'Perder 0-2')}
-      <Boton className="fijo" disabled={!cambio} onClick={() => onGuardar(p)}>Guardar</Boton>
+      <Boton className="fijo" disabled={!cambio} cargando={guardando} onClick={() => onGuardar(p)}>Guardar</Boton>
     </div>
   )
 }

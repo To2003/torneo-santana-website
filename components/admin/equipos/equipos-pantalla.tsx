@@ -1,11 +1,10 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import type { EquipoAdmin, PantallaPlantel } from '@/lib/admin/datos'
 import { Encabezado } from '@/components/admin/shell'
 import { SelectorTorneo } from '@/components/admin/selector-torneo'
-import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { subirImagenPublica } from '@/components/admin/subir'
 import { crearEquipo, editarEquipo } from '@/app/admin/(panel)/equipos/acciones'
 
@@ -57,9 +56,9 @@ export function EquiposPantalla({ torneos, torneo, equipos, inscripciones, plant
 }
 
 function FormEquipo({ equipo, soloLectura, onCerrar }: { equipo: EquipoAdmin | null; soloLectura?: boolean; onCerrar: () => void }) {
-  const router = useRouter()
   const { toast } = useAvisos()
-  const [pendiente, startTransition] = useTransition()
+  const { correr, pendiente } = useAccion(soloLectura)
+  const [paso, setPaso] = useState('Guardando…')
   const [nombre, setNombre] = useState(equipo?.nombre ?? '')
   const [color, setColor] = useState(equipo?.color || '#2F6F8F')
   const [activo, setActivo] = useState(equipo?.activo ?? true)
@@ -72,28 +71,25 @@ function FormEquipo({ equipo, soloLectura, onCerrar }: { equipo: EquipoAdmin | n
   }
 
   function guardar() {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
     if (!nombre.trim()) return toast('Falta el nombre del equipo', 'mal')
-    startTransition(async () => {
+    correr('guardar', async () => {
       let escudo_url: string | undefined
       if (archivo) {
         // Escudos chicos: 600 px de lado mayor alcanzan para todo el sitio
+        setPaso('Subiendo escudo…')
         const subida = await subirImagenPublica('escudos', archivo, nombre, 600)
-        if (!subida.ok) return toast(subida.error, 'mal')
+        if (!subida.ok) return subida
         escudo_url = subida.path
       }
+      setPaso(equipo ? 'Guardando…' : 'Creando…')
       const datos = { nombre, color, activo, escudo_url }
-      const r = equipo ? await editarEquipo(equipo.id, datos) : await crearEquipo(datos)
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(equipo ? 'Equipo actualizado' : `${nombre} creado`)
-      router.refresh()
-      onCerrar()
-    })
+      return equipo ? editarEquipo(equipo.id, datos) : crearEquipo(datos)
+    }, { ok: equipo ? 'Equipo guardado' : `${nombre} creado`, alTerminar: onCerrar, alFallar: () => setPaso('Guardando…') })
   }
 
   return (
     <Modal abierto titulo={equipo ? `Editar ${equipo.nombre}` : 'Nuevo equipo'} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="pri" onClick={guardar} cargando={pendiente}>{equipo ? 'Guardar' : 'Crear'}</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={pendiente}>Cancelar</Boton><Boton variante="pri" onClick={guardar} cargando={pendiente} trabajando={paso}>{equipo ? 'Guardar' : 'Crear'}</Boton></>}>
       <div className="pila">
         <div className="row">
           <Campo etiqueta="Nombre" style={{ flex: '2 1 200px' }}><input value={nombre} onChange={e => setNombre(e.target.value)} /></Campo>

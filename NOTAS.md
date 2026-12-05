@@ -4,15 +4,43 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Etapa 2 terminada (F0–F8). Rama `etapa-2` pusheada, PR en borrador contra master.
-Nada mergeado ni desplegado a producción.
+Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T2: borrar torneos.
 
 ## Próximo paso
-Toto: seguir QA-MANANA.md de arriba hacia abajo (primero: prender
-`seccion_playoffs`, darse de alta como admin, cargar datos de pago y probar con
-un equipo de prueba). Chris: MANUAL-ADMIN.md.
+T2 → T5 → T6 → T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
+MANUAL-ADMIN.md, capturas, push).
 
 ## Hecho
+- T1 ✔ El panel nunca queda congelado. Un solo mecanismo (`useAccion` en
+  `components/admin/ui.tsx`): cada acción corre en una transición de React y
+  el botón queda "trabajando" (deshabilitado, spinner y gerundio: Guardando…,
+  Ocultando…, Aprobando…) **hasta que los datos nuevos están pintados**, porque
+  la acción del servidor ya devuelve la pantalla actualizada (revalidatePath, o
+  `refresh()` de next/cache en las que no tocan el sitio). Se probó con una
+  página descartable: `isPending` y el dato nuevo llegan en el mismo cuadro. Se
+  sacaron todos los `router.refresh()` del panel (hacían un segundo viaje).
+  Interruptores optimistas (`InterruptorAccion`, `useOptimistic`): se mueven ya
+  y vuelven solos si la base falla. Mostrar/ocultar producto, pausar sponsor y
+  cambiar permiso también optimistas. Cada fila con su propio estado (filas de
+  productos, sponsors, sanciones, inscripciones, links, gastos, inventario,
+  chips de la lista de buena fe). Aviso al terminar con el verbo; si falla, el
+  error en castellano y el botón vuelve; si se corta la conexión, lo dice.
+  `loading.tsx` con esqueleto en cada ruta de /admin, barra fina arriba al
+  navegar y "Cargando…" al cambiar de torneo o de fecha. En la vista previa
+  las acciones se simulan con 900 ms para poder ver los estados.
+  **Verificado** con `scripts/probar-respuesta.cjs` (red "Slow 3G", 390 px):
+  Tienda (ocultar), Sponsors (pausar), Ajustes (interruptor), Torneos
+  (visible), Sanciones (agregar), Carga de fecha (corregir sets), Pagos
+  (registrar pago) y navegación por el menú: indicador a los 0–2 ms del clic,
+  ningún hueco sin respuesta. **Sin probar contra la base** (sin sesión): ahí
+  el tiempo lo pone la acción real, pero el estado se mantiene hasta que llega.
+- Tanda 2 · arranque: specs y maquetas copiadas a `SPEC-TANDA2.md`,
+  `SPEC-REDISENO.md` y `docs/diseno/`. `13-ajustes-sitio.sql` **no está en el
+  repo ni se subió**: lo que agregó se relevó con la clave anon y está en
+  `docs/esquema-etapa2.md` (horarios_torneo, proximas_jornadas, jornadas_entre,
+  fechas_sugeridas, info_borrado_torneo, borrar_torneo, torneos.categoria,
+  torneos.playoff, sponsors.boton, config.sitio). Existen las tres cosas que
+  pedía verificar.
 - F8 ✔ Cierre: batería final en verde (tsc, lint 0 errores / 9 avisos
   heredados, 54 tests, build); rutas públicas, /admin (redirige a login),
   /equipo con token inválido (404), robots.txt y la imagen de Open Graph

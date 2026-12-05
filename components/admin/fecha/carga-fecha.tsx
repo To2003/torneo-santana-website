@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { CargaFecha, JugadorOpcion, PartidoAdmin } from '@/lib/admin/datos'
 import { opcionesDeSets, validarMarcador } from '@/lib/admin/marcador'
-import { Boton, Escudo, Pill, Tarjeta, Vacio, useAvisos } from '@/components/admin/ui'
+import { Boton, Escudo, Pill, Spinner, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { Encabezado } from '@/components/admin/shell'
 import { cambiarEstadoFecha, guardarResultado, guardarVideoFecha } from '@/app/admin/(panel)/fecha/acciones'
 import type { Resultado } from '@/lib/admin/servidor'
@@ -21,13 +21,17 @@ interface Props extends CargaFecha {
 export function CargaFechaPantalla(props: Props) {
   const { torneos, torneo, fechas, fecha, rutaBase = '/admin/fecha' } = props
   const router = useRouter()
+  // Cambiar de torneo o de fecha trae la pantalla nueva del servidor: mientras
+  // llega, "Cargando…" junto al desplegable
+  const [cambiando, startTransition] = useTransition()
 
   const ir = (torneoId: number, numero?: number) =>
-    router.push(`${rutaBase}?torneo=${torneoId}${numero !== undefined ? `&fecha=${numero}` : ''}`)
+    startTransition(() => router.push(`${rutaBase}?torneo=${torneoId}${numero !== undefined ? `&fecha=${numero}` : ''}`))
 
   return (
     <>
       <Encabezado titulo="Carga de fecha">
+        {cambiando && <span className="hint" style={{ margin: 0, display: 'inline-flex', gap: 6, alignItems: 'center' }} role="status"><Spinner />Cargando…</span>}
         {torneos.length > 0 && (
           <select
             className="ctrl" aria-label="Torneo" style={{ maxWidth: 240, minHeight: 38 }}
@@ -57,15 +61,13 @@ export function CargaFechaPantalla(props: Props) {
 function Fecha({ fecha, fechas, partidos, equipos, plantel, extras, soloLectura, alCambiarFecha }: Props & { alCambiarFecha: (n: number) => void }) {
   const f = fecha!
   const cerrada = f.estado === 'cerrada'
-  const router = useRouter()
-  const { toast, confirmar } = useAvisos()
-  const [pendiente, startTransition] = useTransition()
+  const { confirmar } = useAvisos()
+  const { correr, ocupado } = useAccion(soloLectura)
   const [video, setVideo] = useState(partidos.find(p => p.link_video)?.link_video ?? '')
 
   const faltan = f.total - f.cargados
 
   async function alternarCierre() {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
     if (!cerrada) {
       const ok = await confirmar({
         titulo: `Cerrar la fecha ${f.numero}`,
@@ -75,22 +77,11 @@ function Fecha({ fecha, fechas, partidos, equipos, plantel, extras, soloLectura,
       })
       if (!ok) return
     }
-    startTransition(async () => {
-      const r = await cambiarEstadoFecha(f.id, !cerrada)
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(cerrada ? `Fecha ${f.numero} reabierta` : `Fecha ${f.numero} cerrada`)
-      router.refresh()
-    })
+    correr('cierre', () => cambiarEstadoFecha(f.id, !cerrada), { ok: cerrada ? `Fecha ${f.numero} reabierta` : `Fecha ${f.numero} cerrada` })
   }
 
   function guardarVideo() {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
-    startTransition(async () => {
-      const r = await guardarVideoFecha(f.id, video)
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(video.trim() ? 'Video de la fecha guardado' : 'Video quitado')
-      router.refresh()
-    })
+    correr('video', () => guardarVideoFecha(f.id, video), { ok: video.trim() ? 'Video de la fecha guardado' : 'Video quitado' })
   }
 
   return (
@@ -130,11 +121,11 @@ function Fecha({ fecha, fechas, partidos, equipos, plantel, extras, soloLectura,
           Video de la fecha (opcional)
           <input type="url" inputMode="url" placeholder="https://www.youtube.com/live/…" value={video} onChange={e => setVideo(e.target.value)} />
         </label>
-        <Boton className="fijo" onClick={guardarVideo} disabled={pendiente}>Guardar video</Boton>
+        <Boton className="fijo" onClick={guardarVideo} cargando={ocupado('video')}>Guardar video</Boton>
       </div>
 
       <div className="row" style={{ marginTop: 16 }}>
-        <Boton variante={cerrada ? 'normal' : 'pri'} grande className="fijo" onClick={alternarCierre} cargando={pendiente}>
+        <Boton variante={cerrada ? 'normal' : 'pri'} grande className="fijo" onClick={alternarCierre} cargando={ocupado('cierre')} trabajando={cerrada ? 'Reabriendo…' : 'Cerrando…'}>
           {cerrada ? 'Reabrir fecha' : 'Cerrar fecha'}
         </Boton>
       </div>
@@ -153,8 +144,9 @@ function FilaPartido({ partido, fase, cerrada, equipos, plantel, extras, soloLec
   extras: CargaFecha['extras']
   soloLectura?: boolean
 }) {
-  const router = useRouter()
   const { toast, confirmar } = useAvisos()
+  // La transición dura hasta que la tabla de abajo ya muestra el resultado nuevo
+  const [guardando, startTransition] = useTransition()
   const [local, setLocal] = useState<number | null>(partido.sets_local)
   const [visitante, setVisitante] = useState<number | null>(partido.sets_visit)
   const [mvp, setMvp] = useState<number | null>(partido.mvp_id)
@@ -178,25 +170,28 @@ function FilaPartido({ partido, fase, cerrada, equipos, plantel, extras, soloLec
   const bloqueado = cerrada && !desbloqueado
   const yaTenia = partido.sets_local !== null && partido.sets_visit !== null
 
-  async function guardar(nuevo: { local: number | null; visitante: number | null; mvp: number | null }) {
+  function guardar(nuevo: { local: number | null; visitante: number | null; mvp: number | null }) {
     const v = validarMarcador({ local: nuevo.local, visitante: nuevo.visitante }, fase)
     if (v.estado === 'incompleto') return setEstado({ tipo: 'nada' })
     if (v.estado === 'invalido') return setEstado({ tipo: 'mal', texto: v.motivo })
-    if (soloLectura) return setEstado({ tipo: 'ok', texto: 'Vista previa: no se guarda' })
 
     setEstado({ tipo: 'guardando' })
-    let r: Resultado
-    try {
-      r = await guardarResultado({ partidoId: partido.id, local: nuevo.local, visitante: nuevo.visitante, mvpId: nuevo.mvp })
-    } catch {
-      r = { ok: false, error: 'No hay conexión. Revisá internet y volvé a elegir el resultado.' }
-    }
-    if (!r.ok) {
-      setEstado({ tipo: 'mal', texto: r.error })
-      return
-    }
-    setEstado({ tipo: 'ok', texto: v.estado === 'vacio' ? 'Resultado borrado' : yaTenia ? 'Corregido · la tabla se actualizó' : 'Guardado' })
-    router.refresh()
+    startTransition(async () => {
+      let r: Resultado
+      try {
+        r = soloLectura
+          ? await new Promise<Resultado>(ok => setTimeout(() => ok({ ok: true, data: null }), 900))
+          : await guardarResultado({ partidoId: partido.id, local: nuevo.local, visitante: nuevo.visitante, mvpId: nuevo.mvp })
+      } catch {
+        r = { ok: false, error: 'No hay conexión. Revisá internet y volvé a elegir el resultado.' }
+      }
+      // Dentro de la transición: el aviso aparece junto con la tabla ya actualizada
+      startTransition(() => {
+        if (!r.ok) setEstado({ tipo: 'mal', texto: r.error })
+        else if (soloLectura) setEstado({ tipo: 'ok', texto: 'Vista previa: no se guardó' })
+        else setEstado({ tipo: 'ok', texto: v.estado === 'vacio' ? 'Resultado borrado' : yaTenia ? 'Corregido · la tabla se actualizó' : 'Guardado' })
+      })
+    })
   }
 
   function cambiarSets(lado: 'local' | 'visitante', valor: string) {
@@ -234,7 +229,7 @@ function FilaPartido({ partido, fase, cerrada, equipos, plantel, extras, soloLec
   const nombreJ = (j: JugadorOpcion) => j.apodo && j.apodo !== j.nombre ? `${j.nombre} (${j.apodo})` : j.nombre
 
   return (
-    <div className={`match ${yaTenia ? 'cargado' : ''}`}>
+    <div className={`match ${yaTenia ? 'cargado' : ''}`} aria-busy={guardando || undefined}>
       <span className="hora">{hora}</span>
       <span className="team l"><Escudo nombre={eqL?.nombre ?? '?'} color={eqL?.color} logo={eqL?.logo} /><span className="nm">{eqL?.nombre}</span></span>
       <span className="sel l">
@@ -263,7 +258,7 @@ function FilaPartido({ partido, fase, cerrada, equipos, plantel, extras, soloLec
           </select>
         )}
         <span className={`estado ${estado.tipo === 'ok' ? 'ok' : estado.tipo === 'mal' ? 'mal' : ''}`} role="status" aria-live="polite">
-          {estado.tipo === 'guardando' ? 'Guardando…' : estado.tipo === 'ok' ? `✓ ${estado.texto}` : estado.tipo === 'mal' ? estado.texto : ''}
+          {guardando || estado.tipo === 'guardando' ? <><Spinner /> Guardando…</> : estado.tipo === 'ok' ? `✓ ${estado.texto}` : estado.tipo === 'mal' ? estado.texto : ''}
         </span>
       </span>
     </div>

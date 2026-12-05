@@ -1,11 +1,9 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState } from 'react'
 import type { PantallaTorneos, TorneoAdmin } from '@/lib/admin/datos'
-import type { Resultado } from '@/lib/admin/servidor'
 import { Encabezado } from '@/components/admin/shell'
-import { Boton, Campo, Escudo, Interruptor, Modal, Pill, Tarjeta, Vacio, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Interruptor, InterruptorAccion, Modal, Pill, Tarjeta, Vacio, useAccion } from '@/components/admin/ui'
 import {
   armarCopas, cambiarBanderaTorneo, cambiarZonaInscripcion, crearEquipoEInscribir, crearTorneo,
   editarTorneo, guardarPalmares, inscribirEquipo, quitarInscripcion, type DatosTorneo,
@@ -23,22 +21,10 @@ type Dialogo =
 export function TorneosPantalla(props: PantallaTorneos & { soloLectura?: boolean }) {
   const { torneos, inscripciones, fechas, partidos } = props
   const [dialogo, setDialogo] = useState<Dialogo>(null)
-  const { toast } = useAvisos()
-  const router = useRouter()
-  const [, startTransition] = useTransition()
+  const acc = useAccion(props.soloLectura)
+  const { correr, ocupado } = acc
 
   const grupos = useMemo(() => [...new Set(torneos.map(t => t.grupo))], [torneos])
-
-  function correr(accion: () => Promise<Resultado<unknown>>, ok: string, alTerminar?: () => void) {
-    if (props.soloLectura) return toast('Vista previa: no se guarda nada')
-    startTransition(async () => {
-      const r = await accion()
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(ok)
-      alTerminar?.()
-      router.refresh()
-    })
-  }
 
   const resumen = (t: TorneoAdmin) => {
     const fs = fechas.filter(f => f.torneo_id === t.id)
@@ -95,13 +81,13 @@ export function TorneosPantalla(props: PantallaTorneos & { soloLectura?: boolean
                     )}
                     <div className="toggles">
                       <span className="tog">
-                        <Interruptor activo={t.activo} etiqueta={`${t.nombre}: se está jugando`}
-                          onCambio={v => correr(() => cambiarBanderaTorneo(t.id, 'activo', v), v ? `${t.nombre}: se está jugando` : `${t.nombre}: ya no está activo`)} />
+                        <InterruptorAccion activo={t.activo} etiqueta={`${t.nombre}: se está jugando`} soloLectura={props.soloLectura}
+                          accion={v => cambiarBanderaTorneo(t.id, 'activo', v)} mensaje={v => (v ? `${t.nombre}: se está jugando` : `${t.nombre}: ya no está activo`)} />
                         Se está jugando
                       </span>
                       <span className="tog">
-                        <Interruptor activo={t.visible} etiqueta={`${t.nombre}: visible en el sitio`}
-                          onCambio={v => correr(() => cambiarBanderaTorneo(t.id, 'visible', v), v ? `${t.nombre} se ve en el sitio` : `${t.nombre} oculto del sitio`)} />
+                        <InterruptorAccion activo={t.visible} etiqueta={`${t.nombre}: visible en el sitio`} soloLectura={props.soloLectura}
+                          accion={v => cambiarBanderaTorneo(t.id, 'visible', v)} mensaje={v => (v ? `${t.nombre} se ve en el sitio` : `${t.nombre} oculto del sitio`)} />
                         Visible en el sitio
                       </span>
                     </div>
@@ -114,27 +100,26 @@ export function TorneosPantalla(props: PantallaTorneos & { soloLectura?: boolean
       </div>
 
       {dialogo?.tipo === 'torneo' && (
-        <FormTorneo torneo={dialogo.torneo} torneos={torneos} onCerrar={() => setDialogo(null)}
-          onGuardar={d => correr(
+        <FormTorneo torneo={dialogo.torneo} torneos={torneos} onCerrar={() => setDialogo(null)} guardando={ocupado('torneo')}
+          onGuardar={d => correr('torneo',
             () => (dialogo.torneo ? editarTorneo(dialogo.torneo.id, d) : crearTorneo(d)),
-            dialogo.torneo ? 'Torneo actualizado' : `${d.nombre} creado`,
-            () => setDialogo(null)
+            { ok: dialogo.torneo ? 'Torneo guardado' : `${d.nombre} creado`, alTerminar: () => setDialogo(null) }
           )} />
       )}
-      {dialogo?.tipo === 'inscripciones' && <Inscripciones {...props} torneo={dialogo.torneo} correr={correr} onCerrar={() => setDialogo(null)} />}
-      {dialogo?.tipo === 'copas' && <ArmarCopas {...props} torneo={dialogo.torneo} correr={correr} onCerrar={() => setDialogo(null)} />}
-      {dialogo?.tipo === 'palmares' && <Palmares {...props} torneo={dialogo.torneo} correr={correr} onCerrar={() => setDialogo(null)} />}
+      {dialogo?.tipo === 'inscripciones' && <Inscripciones {...props} torneo={dialogo.torneo} acc={acc} onCerrar={() => setDialogo(null)} />}
+      {dialogo?.tipo === 'copas' && <ArmarCopas {...props} torneo={dialogo.torneo} acc={acc} onCerrar={() => setDialogo(null)} />}
+      {dialogo?.tipo === 'palmares' && <Palmares {...props} torneo={dialogo.torneo} acc={acc} onCerrar={() => setDialogo(null)} />}
       {dialogo?.tipo === 'fixture' && <EditorFixture {...props} torneo={dialogo.torneo} onCerrar={() => setDialogo(null)} />}
     </>
   )
 }
 
-type Correr = (accion: () => Promise<Resultado<unknown>>, ok: string, alTerminar?: () => void) => void
+type Acc = ReturnType<typeof useAccion>
 
 // --- Formulario de torneo -------------------------------------------------------------
 
-function FormTorneo({ torneo, torneos, onCerrar, onGuardar }: {
-  torneo?: TorneoAdmin; torneos: TorneoAdmin[]; onCerrar: () => void; onGuardar: (d: DatosTorneo) => void
+function FormTorneo({ torneo, torneos, onCerrar, onGuardar, guardando }: {
+  torneo?: TorneoAdmin; torneos: TorneoAdmin[]; onCerrar: () => void; onGuardar: (d: DatosTorneo) => void; guardando: boolean
 }) {
   const grupos = [...new Set(torneos.map(t => t.grupo))]
   const anio = new Date().getFullYear()
@@ -153,7 +138,7 @@ function FormTorneo({ torneo, torneos, onCerrar, onGuardar }: {
 
   return (
     <Modal abierto titulo={torneo ? `Editar ${torneo.nombre}` : 'Nuevo torneo'} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="pri" onClick={() => onGuardar(d)}>{torneo ? 'Guardar' : 'Crear'}</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={guardando}>Cancelar</Boton><Boton variante="pri" cargando={guardando} trabajando={torneo ? 'Guardando…' : 'Creando…'} onClick={() => onGuardar(d)}>{torneo ? 'Guardar' : 'Crear'}</Boton></>}>
       <div className="pila">
         <div className="row">
           <Campo etiqueta="Nombre" style={{ flex: '2 1 220px' }}><input value={d.nombre} onChange={e => set('nombre', e.target.value)} placeholder="Verano Masculino 2027" /></Campo>
@@ -202,7 +187,8 @@ function FormTorneo({ torneo, torneos, onCerrar, onGuardar }: {
 
 // --- Inscripciones -------------------------------------------------------------------
 
-function Inscripciones({ torneo, equipos, inscripciones, correr, onCerrar }: PantallaTorneos & { torneo: TorneoAdmin; correr: Correr; onCerrar: () => void }) {
+function Inscripciones({ torneo, equipos, inscripciones, acc, onCerrar }: PantallaTorneos & { torneo: TorneoAdmin; acc: Acc; onCerrar: () => void }) {
+  const { correr, ocupado, pendiente } = acc
   const delTorneo = inscripciones.filter(i => i.torneo_id === torneo.id)
   const zonas = [...new Set(delTorneo.map(i => i.zona))]
   const disponibles = equipos.filter(e => e.activo && !delTorneo.some(i => i.equipo_id === e.id))
@@ -212,7 +198,7 @@ function Inscripciones({ torneo, equipos, inscripciones, correr, onCerrar }: Pan
   const eq = (id: number) => equipos.find(e => e.id === id)
 
   return (
-    <Modal abierto ancho titulo={`Equipos de ${torneo.nombre}`} onCerrar={onCerrar} pie={<Boton onClick={onCerrar}>Listo</Boton>}>
+    <Modal abierto ancho titulo={`Equipos de ${torneo.nombre}`} onCerrar={onCerrar} pie={<Boton onClick={onCerrar} disabled={pendiente}>Listo</Boton>}>
       <p className="hint">La zona es texto libre: “1” y “2” en la liga, “-” si el torneo no tiene zonas (el Verano).</p>
       <datalist id="zonas-torneo">{['-', '1', '2', ...zonas].filter((z, i, a) => a.indexOf(z) === i).map(z => <option key={z} value={z} />)}</datalist>
       {delTorneo.length === 0 ? <Vacio>Todavía no hay equipos inscriptos.</Vacio> : (
@@ -220,13 +206,14 @@ function Inscripciones({ torneo, equipos, inscripciones, correr, onCerrar }: Pan
           <thead><tr><th>Equipo</th><th>Zona</th><th /></tr></thead>
           <tbody>
             {delTorneo.map(i => (
-              <tr key={i.id}>
+              <tr key={i.id} className={ocupado(`zona-${i.id}`) || ocupado(`quitar-${i.id}`) ? 'ocupada' : undefined}>
                 <td><span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Escudo nombre={eq(i.equipo_id)?.nombre ?? '?'} color={eq(i.equipo_id)?.color} logo={eq(i.equipo_id)?.logo} tamano="sm" /><b>{eq(i.equipo_id)?.nombre}</b></span></td>
                 <td style={{ width: 120 }}>
                   <input className="ctrl" list="zonas-torneo" defaultValue={i.zona} aria-label="Zona"
-                    onBlur={e => { if (e.target.value !== i.zona) correr(() => cambiarZonaInscripcion(i.id, e.target.value), 'Zona cambiada') }} />
+                    onBlur={e => { const z = e.target.value; if (z !== i.zona) correr(`zona-${i.id}`, () => cambiarZonaInscripcion(i.id, z), { ok: 'Zona cambiada' }) }} />
+                  {ocupado(`zona-${i.id}`) && <span className="hint" role="status" style={{ margin: 0 }}>Guardando…</span>}
                 </td>
-                <td className="num"><Boton chico variante="danger" onClick={() => correr(() => quitarInscripcion(i.id), 'Equipo quitado del torneo')}>Quitar</Boton></td>
+                <td className="num"><Boton chico variante="danger" disabled={pendiente} cargando={ocupado(`quitar-${i.id}`)} trabajando="Quitando…" onClick={() => correr(`quitar-${i.id}`, () => quitarInscripcion(i.id), { ok: 'Equipo quitado del torneo' })}>Quitar</Boton></td>
               </tr>
             ))}
           </tbody>
@@ -241,16 +228,16 @@ function Inscripciones({ torneo, equipos, inscripciones, correr, onCerrar }: Pan
           </select>
         </Campo>
         <Campo etiqueta="Zona" style={{ flex: '0 1 110px' }}><input list="zonas-torneo" value={zona} onChange={e => setZona(e.target.value)} /></Campo>
-        <Boton className="fijo" variante="pri" disabled={equipoId === ''}
-          onClick={() => equipoId !== '' && correr(() => inscribirEquipo(torneo.id, equipoId, zona), 'Equipo sumado', () => setEquipoId(''))}>Sumar</Boton>
+        <Boton className="fijo" variante="pri" disabled={equipoId === ''} cargando={ocupado('sumar')} trabajando="Sumando…"
+          onClick={() => equipoId !== '' && correr('sumar', () => inscribirEquipo(torneo.id, equipoId, zona), { ok: 'Equipo sumado', alTerminar: () => setEquipoId('') })}>Sumar</Boton>
       </div>
       <div className="grupo" style={{ marginTop: 16 }}>O crear uno nuevo</div>
       <div className="row">
         <Campo etiqueta="Nombre" style={{ flex: '2 1 200px' }}><input value={nuevo.nombre} onChange={e => setNuevo({ ...nuevo, nombre: e.target.value })} /></Campo>
         <Campo etiqueta="Color" style={{ flex: '0 1 80px' }}><input type="color" value={nuevo.color} onChange={e => setNuevo({ ...nuevo, color: e.target.value })} /></Campo>
         <Campo etiqueta="Zona" style={{ flex: '0 1 110px' }}><input list="zonas-torneo" value={zona} onChange={e => setZona(e.target.value)} /></Campo>
-        <Boton className="fijo" disabled={!nuevo.nombre.trim()}
-          onClick={() => correr(() => crearEquipoEInscribir(torneo.id, nuevo.nombre, nuevo.color, zona), `${nuevo.nombre} creado y sumado`, () => setNuevo({ nombre: '', color: '#2F6F8F' }))}>Crear y sumar</Boton>
+        <Boton className="fijo" disabled={!nuevo.nombre.trim()} cargando={ocupado('crear')} trabajando="Creando…"
+          onClick={() => correr('crear', () => crearEquipoEInscribir(torneo.id, nuevo.nombre, nuevo.color, zona), { ok: `${nuevo.nombre} creado y sumado`, alTerminar: () => setNuevo({ nombre: '', color: '#2F6F8F' }) })}>Crear y sumar</Boton>
       </div>
       <p className="hint" style={{ marginTop: 8 }}>El escudo se sube después, en Equipos.</p>
     </Modal>
@@ -259,7 +246,8 @@ function Inscripciones({ torneo, equipos, inscripciones, correr, onCerrar }: Pan
 
 // --- Armar copas desde una clasificación ------------------------------------------------
 
-function ArmarCopas({ torneo, torneos, posiciones, equipos, correr, onCerrar }: PantallaTorneos & { torneo: TorneoAdmin; correr: Correr; onCerrar: () => void }) {
+function ArmarCopas({ torneo, torneos, posiciones, equipos, acc, onCerrar }: PantallaTorneos & { torneo: TorneoAdmin; acc: Acc; onCerrar: () => void }) {
+  const { correr, ocupado, pendiente } = acc
   const destinos = torneos.filter(t => t.grupo === torneo.grupo && t.id !== torneo.id)
   const porNombre = (re: RegExp) => destinos.find(t => re.test(t.nombre))?.id
   const [n, setN] = useState(4)
@@ -272,9 +260,9 @@ function ArmarCopas({ torneo, torneos, posiciones, equipos, correr, onCerrar }: 
   return (
     <Modal abierto ancho titulo={`Armar copas desde ${torneo.nombre}`} onCerrar={onCerrar}
       pie={<>
-        <Boton onClick={onCerrar}>Cancelar</Boton>
-        <Boton variante="pri" disabled={oro === '' || plata === '' || tabla.length === 0}
-          onClick={() => oro !== '' && plata !== '' && correr(() => armarCopas(torneo.id, n, oro, plata), 'Copas armadas: equipos y planteles copiados', onCerrar)}>
+        <Boton onClick={onCerrar} disabled={pendiente}>Cancelar</Boton>
+        <Boton variante="pri" disabled={oro === '' || plata === '' || tabla.length === 0} cargando={ocupado('copas')} trabajando="Armando copas…"
+          onClick={() => oro !== '' && plata !== '' && correr('copas', () => armarCopas(torneo.id, n, oro, plata), { ok: 'Copas armadas: equipos y planteles copiados', alTerminar: onCerrar })}>
           Confirmar
         </Boton>
       </>}>
@@ -307,7 +295,8 @@ function ArmarCopas({ torneo, torneos, posiciones, equipos, correr, onCerrar }: 
 
 // --- Palmarés (campeones) -----------------------------------------------------------------
 
-function Palmares({ torneo, palmares, inscripciones, equipos, correr, onCerrar }: PantallaTorneos & { torneo: TorneoAdmin; correr: Correr; onCerrar: () => void }) {
+function Palmares({ torneo, palmares, inscripciones, equipos, acc, onCerrar }: PantallaTorneos & { torneo: TorneoAdmin; acc: Acc; onCerrar: () => void }) {
+  const { correr, ocupado, pendiente } = acc
   const inscriptos = inscripciones.filter(i => i.torneo_id === torneo.id).map(i => equipos.find(e => e.id === i.equipo_id)).filter(Boolean) as PantallaTorneos['equipos']
   const lista = inscriptos.length ? inscriptos : equipos
   const actual = (puesto: number) => palmares.find(p => p.torneo_id === torneo.id && p.puesto === puesto)?.equipo_id ?? null
@@ -315,8 +304,8 @@ function Palmares({ torneo, palmares, inscripciones, equipos, correr, onCerrar }
 
   return (
     <Modal abierto titulo={`Campeones de ${torneo.nombre}`} onCerrar={onCerrar}
-      pie={<><Boton onClick={onCerrar}>Cancelar</Boton><Boton variante="pri"
-        onClick={() => correr(() => guardarPalmares(torneo.id, podio.map((equipoId, i) => ({ puesto: i + 1, equipoId }))), 'Palmarés guardado', onCerrar)}>Guardar</Boton></>}>
+      pie={<><Boton onClick={onCerrar} disabled={pendiente}>Cancelar</Boton><Boton variante="pri" cargando={ocupado('palmares')}
+        onClick={() => correr('palmares', () => guardarPalmares(torneo.id, podio.map((equipoId, i) => ({ puesto: i + 1, equipoId }))), { ok: 'Campeones guardados', alTerminar: onCerrar })}>Guardar</Boton></>}>
       <p className="hint">El campeón lleva una estrella junto a su nombre en las tablas y en su página.</p>
       <div className="pila">
         {['Campeón', 'Segundo', 'Tercero'].map((etiqueta, i) => (

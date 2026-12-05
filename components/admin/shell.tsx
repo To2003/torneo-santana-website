@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ICONOS, paginasPara } from '@/lib/admin/paginas'
 import type { Rol } from '@/lib/admin/servidor'
 import { cerrarSesion } from '@/app/admin/acciones-sesion'
@@ -29,6 +29,7 @@ export function Shell({ rol, nombre, children }: { rol: Rol; nombre: string; chi
 
   return (
     <>
+      <BarraCarga />
       <div className="shell">
         <aside className="side" aria-label="Menú del panel">
           <Link href="/admin" className="brand"><b>TORNEO</b><i>SANTANA</i></Link>
@@ -65,4 +66,31 @@ export function Encabezado({ titulo, children }: { titulo: string; children?: Re
       {children}
     </header>
   )
+}
+
+// Barra fina arriba desde que se toca un enlace del panel hasta que la pantalla
+// nueva está en el navegador (el esqueleto de loading.tsx aparece en el acto).
+function BarraCarga() {
+  const pathname = usePathname()
+  const [cargando, setCargando] = useState(false)
+  const [ruta, setRuta] = useState(pathname)
+  // Cambió la ruta: terminó de cargar (ajuste de estado durante el render, sin efecto)
+  if (ruta !== pathname) { setRuta(pathname); setCargando(false) }
+
+  useEffect(() => {
+    function alTocar(e: MouseEvent) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as HTMLElement | null)?.closest('a')
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return
+      const url = new URL(a.href, location.href)
+      if (url.origin !== location.origin || !url.pathname.startsWith('/admin')) return
+      if (url.pathname === location.pathname && url.search === location.search) return
+      setCargando(true)
+    }
+    // En captura: next/link cancela el clic (preventDefault) para navegar él mismo
+    document.addEventListener('click', alTocar, true)
+    return () => document.removeEventListener('click', alTocar, true)
+  }, [])
+
+  return cargando ? <div className="barra-carga" role="progressbar" aria-label="Cargando la pantalla" /> : null
 }

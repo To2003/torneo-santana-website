@@ -1,9 +1,10 @@
 'use client'
 
 import {
-  createContext, useCallback, useContext, useEffect, useRef, useState,
+  createContext, useCallback, useContext, useEffect, useOptimistic, useRef, useState, useTransition,
   type ButtonHTMLAttributes, type ReactNode,
 } from 'react'
+import type { Resultado } from '@/lib/admin/servidor'
 
 // Kit mínimo del panel. Clases de app/admin/admin.css (prototipo-admin.html).
 
@@ -12,14 +13,22 @@ import {
 type Variante = 'pri' | 'danger' | 'normal'
 
 export function Boton({
-  variante = 'normal', chico, grande, cargando, children, className = '', ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante; chico?: boolean; grande?: boolean; cargando?: boolean }) {
-  const clases = ['btn', variante !== 'normal' ? variante : '', chico ? 'sm' : '', grande ? 'grande' : '', className].filter(Boolean).join(' ')
+  variante = 'normal', chico, grande, cargando, trabajando = 'Guardando…', children, className = '', ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variante?: Variante; chico?: boolean; grande?: boolean
+  // Mientras está en true: deshabilitado, spinner y el verbo en gerundio
+  cargando?: boolean; trabajando?: string
+}) {
+  const clases = ['btn', variante !== 'normal' ? variante : '', chico ? 'sm' : '', grande ? 'grande' : '', cargando ? 'trabajando' : '', className].filter(Boolean).join(' ')
   return (
-    <button type="button" className={clases} disabled={props.disabled || cargando} aria-busy={cargando || undefined} {...props}>
-      {cargando ? 'Guardando…' : children}
+    <button type="button" className={clases} {...props} disabled={props.disabled || cargando} aria-busy={cargando || undefined}>
+      {cargando ? <><Spinner />{trabajando}</> : children}
     </button>
   )
+}
+
+export function Spinner() {
+  return <span className="spin" aria-hidden="true" />
 }
 
 // --- Campo -----------------------------------------------------------------------
@@ -90,13 +99,99 @@ export function Esqueleto({ lineas = 4 }: { lineas?: number }) {
 
 // --- Interruptor -----------------------------------------------------------------
 
-export function Interruptor({ activo, onCambio, etiqueta, deshabilitado }: { activo: boolean; onCambio: (nuevo: boolean) => void; etiqueta: string; deshabilitado?: boolean }) {
+export function Interruptor({ activo, onCambio, etiqueta, deshabilitado, ocupado }: { activo: boolean; onCambio: (nuevo: boolean) => void; etiqueta: string; deshabilitado?: boolean; ocupado?: boolean }) {
   return (
     <button
-      type="button" className="sw" role="switch" aria-checked={activo} aria-label={etiqueta}
-      disabled={deshabilitado} onClick={() => onCambio(!activo)}
+      type="button" className={`sw${ocupado ? ' ocupado' : ''}`} role="switch" aria-checked={activo} aria-label={etiqueta}
+      aria-busy={ocupado || undefined} disabled={deshabilitado || ocupado} onClick={() => onCambio(!activo)}
     />
   )
+}
+
+// Interruptor que guarda solo: se mueve en el acto (optimista); si la base
+// falla, vuelve a su lugar y avisa con el error.
+export function InterruptorAccion({
+  activo, etiqueta, accion, mensaje, soloLectura, deshabilitado,
+}: {
+  activo: boolean; etiqueta: string
+  accion: (nuevo: boolean) => Promise<Resultado<unknown>>
+  // Aviso al terminar según cómo quedó ("Sección visible" / "Sección oculta")
+  mensaje: (nuevo: boolean) => string
+  soloLectura?: boolean; deshabilitado?: boolean
+}) {
+  const { toast } = useAvisos()
+  const [visto, setVisto] = useOptimistic(activo)
+  const [pendiente, startTransition] = useTransition()
+  return (
+    <Interruptor
+      activo={visto} etiqueta={etiqueta} deshabilitado={deshabilitado} ocupado={pendiente}
+      onCambio={nuevo => startTransition(async () => {
+        setVisto(nuevo)
+        const r = soloLectura ? await simular() : await accion(nuevo)
+        if (!r.ok) toast(r.error, 'mal')
+        else toast(soloLectura ? `Vista previa: ${mensaje(nuevo).toLowerCase()} (no se guardó)` : mensaje(nuevo))
+      })}
+    />
+  )
+}
+
+// --- Acciones con respuesta inmediata ---------------------------------------------
+
+// En la vista previa (sin sesión) las acciones se simulan con una demora, para
+// que se vea el estado "trabajando" igual que con la base.
+export const DEMORA_VISTA_PREVIA = 900
+export async function simular(): Promise<Resultado<null>> {
+  await new Promise(r => setTimeout(r, DEMORA_VISTA_PREVIA))
+  return { ok: true, data: null }
+}
+
+// Corre una acción del panel dentro de una transición. El estado "trabajando"
+// dura hasta que los datos nuevos están en pantalla: la acción del servidor
+// invalida la página (revalidatePath / refresh) y React mantiene la
+// transición pendiente hasta pintar el resultado. Cada botón tiene su clave,
+// así solo la fila tocada muestra que está trabajando.
+export function useAccion(soloLectura?: boolean) {
+  const { toast } = useAvisos()
+  const [pendiente, startTransition] = useTransition()
+  const [clave, setClave] = useState<string | null>(null)
+
+  const correr = useCallback(<T,>(
+    claveAccion: string,
+    accion: () => Promise<Resultado<T>>,
+    opciones: {
+      ok?: string
+      // Cambio optimista (useOptimistic): se ve en el acto y vuelve solo si falla
+      optimista?: () => void
+      alTerminar?: (data: T) => void
+      alFallar?: (error: string) => void
+    } = {}
+  ) => {
+    setClave(claveAccion)
+    startTransition(async () => {
+      opciones.optimista?.()
+      let r: Resultado<T>
+      try {
+        r = soloLectura ? (await simular()) as Resultado<T> : await accion()
+      } catch {
+        // Se cortó la conexión o el servidor no respondió: que el botón vuelva
+        r = { ok: false, error: 'No se pudo conectar con el servidor. Revisá la conexión y probá de nuevo.' }
+      }
+      if (!r.ok) {
+        toast(r.error, 'mal')
+        opciones.alFallar?.(r.error)
+        return
+      }
+      if (opciones.ok) toast(soloLectura ? `Vista previa: ${opciones.ok.toLowerCase()} (no se guardó nada)` : opciones.ok)
+      opciones.alTerminar?.(r.data)
+    })
+  }, [soloLectura, toast])
+
+  return {
+    correr,
+    pendiente,
+    // ¿Está trabajando esta acción en particular?
+    ocupado: (c: string) => pendiente && clave === c,
+  }
 }
 
 // --- Modal -----------------------------------------------------------------------

@@ -1,7 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { redirect } from 'next/navigation'
-import { revalidatePath, updateTag } from 'next/cache'
+import { refresh, revalidatePath, updateTag } from 'next/cache'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createSessionClient } from '@/lib/supabase/sesion'
 import { TAG_DATOS_PUBLICOS } from '@/lib/supabase/server'
@@ -81,7 +81,9 @@ export function refrescarSitio() {
 //  1. exige sesión y rol (defensa extra; la seguridad real es RLS),
 //  2. corre la escritura con la sesión del usuario,
 //  3. traduce cualquier error a castellano,
-//  4. invalida la caché del sitio si salió bien.
+//  4. invalida la caché del sitio si salió bien, o al menos refresca la
+//     pantalla del panel: la respuesta de la acción ya trae los datos nuevos y
+//     el botón sigue "trabajando" hasta que están pintados (ver useAccion).
 export async function ejecutar<T>(
   rol: Rol,
   fn: (supabase: SupabaseClient, admin: AdminActual) => Promise<T>,
@@ -95,6 +97,7 @@ export async function ejecutar<T>(
     const supabase = await createSessionClient()
     const data = await fn(supabase, admin)
     if (opciones.refrescar !== false) refrescarSitio()
+    else refresh()
     return { ok: true, data }
   } catch (error) {
     if (error instanceof ErrorParaUsuario) return { ok: false, error: error.message }

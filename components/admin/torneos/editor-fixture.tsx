@@ -1,13 +1,12 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState } from 'react'
 import type { PantallaTorneos, TorneoAdmin } from '@/lib/admin/datos'
 import {
   copaCruzada, horariosPorDefecto, ligaPorZonas, ligaTodosContraTodos, primeraRondaPlayoff,
   type FechaGenerada,
 } from '@/lib/fixture/generar'
-import { Boton, Campo, Modal, Pill, Vacio, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Modal, Pill, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { guardarFixture } from '@/app/admin/(panel)/torneos/acciones'
 
 interface PartidoEd { key: string; id?: number; local: number; visitante: number | null; horario: string; tieneResultado: boolean }
@@ -19,9 +18,8 @@ const nuevaClave = () => `n${++contador}`
 
 export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones, equipos, posiciones, soloLectura, onCerrar }:
   PantallaTorneos & { torneo: TorneoAdmin; soloLectura?: boolean; onCerrar: () => void }) {
-  const router = useRouter()
   const { toast } = useAvisos()
-  const [pendiente, startTransition] = useTransition()
+  const { correr, pendiente } = useAccion(soloLectura)
 
   const inscriptos = inscripciones.filter(i => i.torneo_id === torneo.id)
   const zonas = [...new Set(inscriptos.map(i => i.zona))]
@@ -161,7 +159,6 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
   const confirmado = !reemplaza || confirmacion.trim().toLowerCase() === torneo.nombre.trim().toLowerCase()
 
   function guardar() {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
     if (!confirmado) return toast('Escribí el nombre del torneo para confirmar.', 'mal')
     const fase = modo === 'generar' ? faseGenerada : faseNuevas
     // Al editar, cada fecha conserva su fase: se guardan por separado
@@ -169,7 +166,7 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
       fase: f, fechas: lista.filter(x => (x.id !== undefined ? (x.fase === 'playoff') === (f === 'playoff') : f === faseNuevas)),
     })).filter(g => g.fechas.length)
 
-    startTransition(async () => {
+    correr('guardar', async () => {
       let total = 0
       for (const [i, g] of grupos.entries()) {
         const r = await guardarFixture({
@@ -182,20 +179,18 @@ export function EditorFixture({ torneo, torneos, fechas, partidos, inscripciones
             partidos: f.partidos.map(p => ({ id: p.id, local: p.local, visitante: p.visitante, horario: p.horario || null })),
           })),
         })
-        if (!r.ok) return toast(r.error, 'mal')
+        if (!r.ok) return r
         total += r.data.partidos
       }
-      toast(`Fixture guardado: ${lista.length} fechas, ${total} partidos`)
-      router.refresh()
-      onCerrar()
-    })
+      return { ok: true as const, data: total }
+    }, { ok: `Fixture guardado: ${lista.length} fechas`, alTerminar: onCerrar })
   }
 
   return (
     <Modal abierto ancho titulo={`Fixture · ${torneo.nombre}`} onCerrar={onCerrar}
       pie={<>
-        <Boton onClick={onCerrar}>Cancelar</Boton>
-        <Boton variante="pri" onClick={guardar} cargando={pendiente} disabled={(modo === 'generar' && !generadas) || !confirmado}>Guardar fixture</Boton>
+        <Boton onClick={onCerrar} disabled={pendiente}>Cancelar</Boton>
+        <Boton variante="pri" onClick={guardar} cargando={pendiente} trabajando="Guardando fixture…" disabled={(modo === 'generar' && !generadas) || !confirmado}>Guardar fixture</Boton>
       </>}>
       <div className="row" style={{ marginBottom: 12 }}>
         <Boton className="fijo" variante={modo === 'editar' ? 'pri' : 'normal'} chico disabled={!actuales.length} onClick={() => setModo('editar')}>Editar el actual ({actuales.length} fechas)</Boton>

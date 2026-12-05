@@ -1,18 +1,16 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import type { PantallaSanciones } from '@/lib/admin/datos'
 import { Encabezado } from '@/components/admin/shell'
 import { SelectorTorneo } from '@/components/admin/selector-torneo'
-import { Boton, Campo, Escudo, Pill, Tarjeta, Vacio, useAvisos } from '@/components/admin/ui'
+import { Boton, Campo, Escudo, Pill, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
 import { crearSancion, quitarSancion } from '@/app/admin/(panel)/sanciones/acciones'
 
 export function SancionesPantalla({ torneos, torneo, equipos, inscripciones, plantel, jugadores, sanciones, soloLectura, rutaBase = '/admin/sanciones' }:
   PantallaSanciones & { soloLectura?: boolean; rutaBase?: string }) {
-  const router = useRouter()
   const { toast, confirmar } = useAvisos()
-  const [pendiente, startTransition] = useTransition()
+  const { correr, ocupado, pendiente } = useAccion(soloLectura)
 
   const equiposTorneo = inscripciones.map(i => equipos.find(e => e.id === i.equipo_id)).filter(Boolean) as PantallaSanciones['equipos']
   const [equipoId, setEquipoId] = useState<number | ''>(equiposTorneo[0]?.id ?? '')
@@ -27,28 +25,17 @@ export function SancionesPantalla({ torneos, torneo, equipos, inscripciones, pla
   const nombreTorneo = (id: number) => torneos.find(t => t.id === id)?.nombre ?? ''
 
   function agregar() {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
     if (!torneo || equipoId === '') return toast('Elegí el equipo', 'mal')
     if (!causa.trim()) return toast('Falta la causa de la sanción', 'mal')
-    startTransition(async () => {
-      const r = await crearSancion({ torneoId: torneo.id, equipoId, jugadorId: jugadorId === '' ? null : jugadorId, causa, puntos, fechasSusp: fechas })
-      if (!r.ok) return toast(r.error, 'mal')
-      toast(puntos > 0 ? 'Sanción cargada · la tabla ya descuenta los puntos' : 'Sanción cargada')
-      setCausa(''); setJugadorId(''); setPuntos(1); setFechas(0)
-      router.refresh()
+    correr('agregar', () => crearSancion({ torneoId: torneo.id, equipoId, jugadorId: jugadorId === '' ? null : jugadorId, causa, puntos, fechasSusp: fechas }), {
+      ok: puntos > 0 ? 'Sanción agregada · la tabla ya descuenta los puntos' : 'Sanción agregada',
+      alTerminar: () => { setCausa(''); setJugadorId(''); setPuntos(1); setFechas(0) },
     })
   }
 
   async function quitar(id: number, nombre: string) {
-    if (soloLectura) return toast('Vista previa: no se guarda nada')
     const ok = await confirmar({ titulo: 'Quitar sanción', mensaje: `¿Quitar la sanción de ${nombre}? Si descontaba puntos, la tabla los devuelve.`, confirmar: 'Quitar', peligro: true })
-    if (!ok) return
-    startTransition(async () => {
-      const r = await quitarSancion(id)
-      if (!r.ok) return toast(r.error, 'mal')
-      toast('Sanción quitada')
-      router.refresh()
-    })
+    if (ok) correr(`quitar-${id}`, () => quitarSancion(id), { ok: 'Sanción quitada' })
   }
 
   return (
@@ -75,7 +62,7 @@ export function SancionesPantalla({ torneos, torneo, equipos, inscripciones, pla
             <Campo etiqueta="Causa" style={{ flex: '2 1 260px' }}><input value={causa} onChange={e => setCausa(e.target.value)} placeholder="Mala conducta con el árbitro" /></Campo>
             <Campo etiqueta="Puntos que se descuentan" style={{ flex: '0 1 150px' }}><input type="number" min={0} inputMode="numeric" value={puntos} onChange={e => setPuntos(Number(e.target.value) || 0)} /></Campo>
             <Campo etiqueta="Fechas de suspensión" style={{ flex: '0 1 150px' }}><input type="number" min={0} inputMode="numeric" value={fechas} onChange={e => setFechas(Number(e.target.value) || 0)} /></Campo>
-            <Boton variante="pri" className="fijo" onClick={agregar} cargando={pendiente}>Agregar</Boton>
+            <Boton variante="pri" className="fijo" onClick={agregar} cargando={ocupado('agregar')} trabajando="Agregando…">Agregar</Boton>
           </div>
           {puntos > 0 && (
             <div className="infobox">
@@ -96,14 +83,14 @@ export function SancionesPantalla({ torneos, torneo, equipos, inscripciones, pla
                   const e = eq(s.equipo_id)
                   const j = jugadores.find(x => x.id === s.jugador_id)
                   return (
-                    <tr key={s.id}>
+                    <tr key={s.id} className={ocupado(`quitar-${s.id}`) ? 'ocupada' : undefined}>
                       <td><span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Escudo nombre={e?.nombre ?? '?'} color={e?.color} logo={e?.logo} tamano="sm" /><b>{e?.nombre}</b></span></td>
                       <td>{j ? j.nombre : <span className="muted">todo el equipo</span>}</td>
                       <td>{s.causa}</td>
                       <td className="muted">{nombreTorneo(s.torneo_id)}</td>
                       <td className="num">{s.puntos ? <Pill tipo="due">−{s.puntos}</Pill> : '—'}</td>
                       <td className="num">{s.fechas_susp ? <Pill tipo="warnp">{s.fechas_susp}</Pill> : '—'}</td>
-                      <td className="num"><Boton chico variante="danger" onClick={() => quitar(s.id, e?.nombre ?? '')}>Quitar</Boton></td>
+                      <td className="num"><Boton chico variante="danger" disabled={pendiente} cargando={ocupado(`quitar-${s.id}`)} trabajando="Quitando…" onClick={() => quitar(s.id, e?.nombre ?? '')}>Quitar</Boton></td>
                     </tr>
                   )
                 })}
