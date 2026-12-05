@@ -7,6 +7,11 @@ celular: en el celular el menú está abajo y se desliza de costado.
 Si algo sale mal, el panel lo dice con un cartel rojo explicando qué pasó. Si el
 cartel no se entiende o se repite, sacale una foto y mandásela a Toto.
 
+Cuando tocás un botón, en el mismo momento cambia a "Guardando…", "Ocultando…"
+o lo que corresponda, con un circulito girando. **No hace falta tocarlo dos
+veces**: esperá el aviso de abajo ("Guardado", "Producto oculto"…). Los
+interruptores se mueven enseguida; si algo falla, vuelven solos a su lugar.
+
 ---
 
 ## Entrar al panel
@@ -59,7 +64,33 @@ Abajo vas a ver **Así queda la tabla**: se actualiza sola cada vez que guardás
    - **Se está jugando**: mientras se juega.
    - **Visible en el sitio**: cuando quieras que se vea en la página.
    Un torneo terminado queda **no activo** y **visible**.
-5. Tocá **Equipos** en ese torneo y sumá los equipos. La **zona** va “-” si el torneo no tiene zonas (el Verano), o “1” y “2” si tiene.
+5. Elegí la **Categoría** (mixto, masculino o femenino): se ve como etiqueta en la portada.
+6. Más abajo, en **Días y horarios**, cargá cuándo se juega (ver "Días y horarios del Verano").
+7. Tocá **Equipos** en ese torneo y sumá los equipos. La **zona** va “-” si el torneo no tiene zonas (el Verano), o “1” y “2” si tiene.
+
+---
+
+## Días y horarios del Verano
+
+Cada torneo tiene sus propios días. En **Torneos** → **Editar** → **Días y
+horarios** tocá **+ Agregar día** por cada día de juego y completá: día, hora,
+lugar (vacío = el de siempre) y **cada cuánto** (todas las semanas o semana por
+medio). Si es semana por medio, poné **a partir de qué fecha**: tiene que ser
+ese día de la semana; si no, el panel te ofrece la más cercana.
+
+Ejemplo del **Verano 2027** (sábado hombres y domingo mujeres, y la semana
+siguiente al revés):
+
+- **Verano Masculino 2027**: sábado 13:30, semana por medio, a partir del 9/1;
+  domingo 13:30, semana por medio, a partir del 17/1.
+- **Verano Femenino 2027**: domingo 13:30, semana por medio, a partir del 10/1;
+  sábado 13:30, semana por medio, a partir del 16/1.
+
+Abajo vas a ver los próximos 6 días de juego para revisar que esté bien
+(masculino: sáb 9/1, dom 17/1, sáb 23/1, dom 31/1…). Tocá **Guardar**. La
+portada muestra las próximas jornadas solas, con la etiqueta de cada torneo.
+
+El lugar y la hora "de siempre" se cambian en **Ajustes** → **Lugar y hora por defecto**.
 
 ---
 
@@ -71,12 +102,24 @@ Abajo vas a ver **Así queda la tabla**: se actualiza sola cada vez que guardás
    - **Copa**: solo cruces contra la otra zona.
    - **Playoff**: primera ronda, el 1° contra el último.
 3. Revisá **Primera fecha N°** y **Arranca a las**, y tocá **Ver cómo queda**.
+   Cada fecha trae su **Día** según los días y horarios del torneo; se puede cambiar.
 4. Antes de guardar podés cambiar horarios, invertir quién es local (⇄) o mover un partido a otra fecha.
 5. Tocá **Guardar fixture**.
    - Si el torneo ya tenía fechas, te pide escribir el nombre del torneo para confirmar, porque las reemplaza (y se pierden los resultados que tuvieran).
 
 **Mover un partido de horario más adelante:** **Fixture** → **Editar el actual**, cambiá el horario y **Guardar fixture**.
-**Las rondas siguientes del playoff** (semis, final): **Fixture** → **Editar el actual** → **+ Agregar fecha** → **+ Partido**, y elegí los dos equipos.
+**Las rondas del playoff** se arman en la pantalla **Playoffs** (ver abajo).
+
+---
+
+## Borrar un torneo
+
+1. **Torneos** → **Editar** en el torneo → abajo de todo, **Zona de peligro** → **Borrar torneo**.
+2. El panel te muestra qué se pierde (fechas, partidos jugados, equipos,
+   sanciones, campeones, cuotas) y avisa si alguna copa arrastra sus puntos.
+3. Escribí el nombre del torneo y tocá **Borrar para siempre**. No se puede deshacer.
+4. Si el torneo tiene pagos cargados, no se puede borrar: el panel te ofrece
+   **Ocultar del sitio** en su lugar.
 
 ---
 
@@ -172,11 +215,32 @@ Los datos para pagar se cargan en **Pagos y gastos** → **Datos de pago**: alia
    - **VIP**: arriba, bajo el encabezado, y en el pop-up.
    - **Banner**: entre secciones de la portada.
    - **Tira**: logos al pie de todas las páginas.
-3. Subí el **logo**, poné el **link** y, si querés, un texto corto y las fechas **desde** / **hasta**.
-4. Abajo vas a ver **Así se ve**. Prendé **Publicado** y tocá **Guardar**.
+3. Subí el **logo**, poné el **link** y, si querés, un texto corto, el **texto del botón** (si queda vacío dice "Visitar") y las fechas **desde** / **hasta**.
+4. Abajo vas a ver **Así se ve**: la tarjeta tal cual sale en el sitio (y el pop-up, si es VIP). Prendé **Publicado** y tocá **Guardar**.
 5. Para sacarlo un tiempo, tocá **Pausar**. Las estadísticas de clics aparecen en su renglón.
 
 El **pop-up** se prende abajo, en la misma pantalla.
+
+---
+
+## Playoffs
+
+En el menú, **Playoffs**:
+
+1. Arriba, **Mostrar las llaves en el sitio**: el interruptor general.
+2. Cada torneo con playoff tiene su configuración: si está **activo**, **de qué
+   torneo salen las posiciones** que arman la llave, **cuántos clasifican**
+   (todos o un número), si se juega el **tercer puesto** y si las rondas y la
+   final son **al mejor de 3 o de 5**. Tocá **Guardar**.
+3. Abajo ves **cómo queda la llave** con las posiciones de hoy (1 contra el
+   último; si son impares, el mejor pasa directo).
+4. **Generar primera ronda**: arma la fecha con esos cruces.
+5. Cuando todos los partidos de la ronda tienen resultado, aparece **Armar
+   semifinales** (o la ronda que siga). Si falta cargar alguno, te dice cuál.
+   Con tercer puesto, la final se arma junto con el partido por el 3°.
+6. Al terminar dice el campeón: cargalo en **Torneos** → **Campeones**.
+
+Para que un torneo tenga playoff, **Agregar playoff** al final de la pantalla.
 
 ---
 
@@ -186,6 +250,17 @@ En **Torneos**, tocá **Campeones** en el torneo, elegí campeón, segundo y ter
 
 ---
 
+## Cambiar los textos del sitio
+
+**Ajustes** → **Textos del sitio**: temporada (por ejemplo "Verano 2027", que
+es el título grande de la portada), título, descripción, cuándo empieza y
+termina, dirección (el mapa se arma con ella), link de Google Maps, link al
+reglamento y las **reglas** (agregá, quitá o cambiá el orden con ↑ ↓). Tocá
+**Guardar textos** y después **Ver en el sitio**. Si dejás algo vacío, el sitio
+muestra el texto de antes.
+
+---
+
 ## Prender o apagar secciones del sitio
 
-En **Ajustes** → **Secciones del sitio** están los interruptores de Tienda, Instagram, Sanciones, Playoffs y Palmarés. El cambio se ve en el sitio enseguida.
+En **Ajustes** → **Secciones del sitio** están los interruptores de Tienda, Instagram, Sanciones y Palmarés. Las llaves de playoff se prenden en **Playoffs**. El cambio se ve en el sitio enseguida.

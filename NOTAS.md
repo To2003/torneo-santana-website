@@ -4,14 +4,17 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). Rediseño "Transmisión": páginas hechas y commiteadas; falta verificación final, capturas "después" y cierre.
+Tanda 2 terminada (T1–T8 + rediseño "Transmisión"). Rama `etapa-2` pusheada.
+Nada mergeado ni desplegado a producción.
 
 ## Próximo paso
-Rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
-MANUAL-ADMIN.md, capturas, push).
+Toto: QA-TANDA2.md de arriba hacia abajo; primero confirmar en el SQL 13 los
+dos supuestos de `horarios_torneo` (dia_semana 0 = domingo; frecuencia
+'semanal' / 'quincenal'). Chris: MANUAL-ADMIN.md (nuevas secciones: días y
+horarios del Verano, Playoffs, textos del sitio, borrar torneo).
 
 ## Hecho
-- Rediseño "Transmisión" (en curso, commiteado por partes): tokens únicos en
+- Rediseño "Transmisión" ✔ (commiteado por partes): tokens únicos en
   `app/globals.css` (`--tv-*`; equivalencias en Decisiones), Barlow Condensed
   800/900 + Inter con next/font (`lib/fuentes.ts`), hoja `styles/transmision.css`,
   componentes en `components/tv/`. Páginas: portada, tablas (T4), fixture,
@@ -19,7 +22,17 @@ MANUAL-ADMIN.md, capturas, push).
   tarjeta (T3). Se borraron los componentes viejos del sitio. Contraste AA
   calculado en todos los pares (mínimo 5,05:1). `scripts/probar-tablas.cjs`:
   sin paneles dobles ni nombres encimados tras 3 vueltas por todas las
-  pestañas, teclado y URL OK en 1440 y 390.
+  pestañas, teclado y URL OK en 1440 y 390. Pop-up medido: 360 px, 24 px de
+  margen, cerrar de 32 px, Escape lo cierra. Movimiento: la cinta corre si no
+  entra y se pausa con mouse/foco; franja del hero + cartel fila por fila (60
+  ms); con prefers-reduced-motion todo quieto (verificado por estilo
+  calculado). Capturas antes/después de cada página en 1440 y 390 y de las
+  pantallas nuevas del panel en `docs/visual/redisenio/`. De paso: los
+  diálogos del panel se veían pegados arriba a la izquierda en compu (el reset
+  de Tailwind les sacaba el centrado): corregido. **No medido:** LCP con
+  Lighthouse. **Tienda con productos reales sin ver** (el Sheet no se alcanza
+  desde acá): revisada con productos de ejemplo en
+  `/admin/vista-previa/tienda-sitio`.
 - T7 ✔ Textos del sitio editables: Ajustes → **Textos del sitio** (temporada,
   título, descripción, fecha de inicio con selector, texto de fin, dirección,
   link de Maps, link al reglamento y reglas como lista: agregar, quitar,
@@ -300,7 +313,10 @@ MANUAL-ADMIN.md, capturas, push).
   `equipo_tokens` con la sesión del admin.
 
 ## Bloqueado
-- Nada bloqueante. Lo que no se pudo probar (todo lo que escribe en la base
+- Nada bloqueante. Tanda 2: todo lo que escribe en la base (T1–T7) quedó sin
+  probar contra la base (sin sesión de admin); los supuestos del SQL 13 están
+  en QA-TANDA2.md.
+- Antes (Etapa 2): Lo que no se pudo probar (todo lo que escribe en la base
   desde el panel, la página del capitán con un token real, subidas a Storage)
   está en QA-MANANA.md marcado [SIN PROBAR]: no tengo sesión de admin ni token.
 
