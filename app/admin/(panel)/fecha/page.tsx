@@ -1,16 +1,17 @@
-import { Encabezado } from '@/components/admin/shell'
 import { exigirRol } from '@/lib/admin/servidor'
+import { getCargaFecha } from '@/lib/admin/datos'
+import { createSessionClient } from '@/lib/supabase/sesion'
+import { CargaFechaPantalla } from '@/components/admin/fecha/carga-fecha'
 
 export const metadata = { title: 'Carga de fecha · Panel' }
 
-export default async function Pagina() {
+export default async function CargaFechaPage({ searchParams }: { searchParams: Promise<{ torneo?: string; fecha?: string }> }) {
   await exigirRol('resultados')
-  return (
-    <>
-      <Encabezado titulo="Carga de fecha" />
-      <div className="wrap">
-        <div className="card"><div className="body"><p className="hint" style={{ margin: 0 }}>Esta pantalla todavía no está lista.</p></div></div>
-      </div>
-    </>
+  const { torneo, fecha } = await searchParams
+  const datos = await getCargaFecha(
+    await createSessionClient(),
+    torneo ? Number(torneo) : undefined,
+    fecha ? Number(fecha) : undefined
   )
+  return <CargaFechaPantalla {...datos} />
 }

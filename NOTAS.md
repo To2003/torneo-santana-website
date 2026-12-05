@@ -4,13 +4,23 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F2 · Carga de fecha.
+F3 · Torneos y generador de fixture.
 
 ## Próximo paso
-F2: `lib/admin/datos.ts` (lecturas del panel con sesión) y la pantalla
-/admin/fecha (componente cliente que recibe los datos por props).
+F3: `lib/fixture/` (funciones puras + tests: liga, zonas, copa, playoff, libre
+parejo), después la pantalla /admin/torneos (ABM, inscripciones, armar copas,
+generar fixture con vista previa editable, palmarés).
 
 ## Hecho
+- F2 ✔ Carga de fecha (/admin/fecha): selector de torneo y fecha (por defecto la
+  próxima con partidos sin cargar), guardado automático al completar el marcador,
+  validación (mejor de 3; en playoff también mejor de 5) con 5 tests, MVP del
+  plantel de los dos equipos (con optgroup por equipo), libre como "QUEDA LIBRE",
+  "Corregir" con confirmación en fechas cerradas, cerrar/reabrir con aviso de
+  partidos sin cargar, video de la fecha, tabla de `v_posiciones` que se refresca
+  al guardar. En el celular: formato marcador (cada equipo con sus sets en su
+  renglón). Verificado con la vista previa local en iPhone 13 y escritorio.
+  **No probado guardando de verdad** (necesita sesión de admin: ver QA).
 - F1 ✔ Cimientos del admin: sitio público movido al grupo `(sitio)` (URLs
   iguales); `lib/supabase/sesion.ts` (cliente con cookies, solo panel) y
   `client.ts` (navegador); `proxy.ts` (refresca sesión, /admin sin usuario → login,
@@ -32,6 +42,15 @@ F2: `lib/admin/datos.ts` (lecturas del panel con sesión) y la pantalla
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- Vista previa local del panel: `/admin/vista-previa/<pantalla>` solo responde si
+  el servidor corre con `ADMIN_VISTA_PREVIA=1` (en Vercel no existe: 404). Lee
+  con la clave anon y no guarda nada. Sirve para revisar pantallas sin sesión.
+- Playoff admite mejor de 5 (3-0, 3-1, 3-2): las finales de 2026 están cargadas
+  3-0. La fase regular, solo mejor de 3.
+- Reabrir una fecha la deja con `estado = 'abierta'` (valor asumido: en la base
+  solo se vio 'cerrada').
+- El video de la fecha se guarda en todos los partidos de esa fecha (el sitio
+  toma el primero que tenga link).
 - `proxy.ts` en vez de `middleware.ts`: en Next 16 `middleware` está deprecado y
   renombrado a `proxy` (docs incluidas en node_modules/next/dist/docs).
 - El rol sale de la fila propia de `admins`; si RLS no deja leerla, se usa

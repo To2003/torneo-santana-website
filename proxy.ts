@@ -34,8 +34,9 @@ export async function proxy(request: NextRequest) {
     // getUser valida el token contra Supabase (y lo renueva si hace falta)
     const { data: { user } } = await supabase.auth.getUser()
 
-    const esLogin = pathname === '/admin/login'
-    if (!user && !esLogin) {
+    // El login, y la vista previa local (que da 404 si no está habilitada)
+    const libre = pathname === '/admin/login' || pathname.startsWith('/admin/vista-previa/')
+    if (!user && !libre) {
       const url = request.nextUrl.clone()
       url.pathname = '/admin/login'
       url.search = ''
