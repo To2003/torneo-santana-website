@@ -11,6 +11,24 @@ export interface Equipo {
   grupo: '1' | '2'
   playoff: boolean
   logo?: string
+  // Títulos ganados (palmares, puesto 1), por ejemplo "Campeón Copa de Oro 2026".
+  // Vacío si config.seccion_palmares está apagada.
+  titulos?: string[]
+}
+
+// Sponsor activo (de v_sponsors_activos, ya filtrado por activo y vigencia)
+export interface Sponsor {
+  id: number
+  nombre: string
+  nivel: 'vip' | 'banner' | 'tira'
+  logo?: string // URL pública armada desde logo_url
+  link?: string
+  texto?: string
+}
+
+export interface ConfigPopupSponsors {
+  activo: boolean
+  frecuencia_horas: number
 }
 
 export interface Partido {

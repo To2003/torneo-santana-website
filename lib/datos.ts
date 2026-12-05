@@ -3,13 +3,13 @@ import { createPublicClient } from './supabase/server'
 import { publicUrl } from './supabase/storage'
 import { armarLlave } from './llaves'
 import { configuracionMock } from './mock-data'
-import type { ConfiguracionTorneo, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
+import type { ConfigPopupSponsors, ConfiguracionTorneo, InstagramPost, Producto, Sponsor, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
 
 // Capa de datos del sitio público: lee de Supabase. Las páginas importan todo
-// desde acá. Única excepción: Instagram y la tienda, que siguen saliendo del
-// Google Sheets hasta que se carguen en la base (ver la sección "Tienda e
-// Instagram" al final y lib/google-sheets.ts).
-export { getInstagramPosts, getProductos } from './google-sheets'
+// desde acá. Única excepción: Instagram y la tienda, que salen del Google
+// Sheets mientras config.fuente_instagram / config.fuente_tienda valgan
+// "sheet" (ver la sección "Tienda e Instagram" al final).
+import { getInstagramPosts as instagramDelSheet, getProductos as productosDelSheet } from './google-sheets'
 
 // Textos fijos de la portada (descripción, reglas, ubicación). Nunca salieron
 // del Sheet: eran un valor fijo en lib/mock-data.ts y siguen siéndolo.
@@ -134,13 +134,23 @@ const getEquiposPorId = cache(async (): Promise<Map<string, Equipo>> => {
   const { visibles } = await getGrupoVisible()
   const inicial = visibles.find(esFaseInicial)
 
-  const [equiposRes, inscripcionesRes] = await Promise.all([
+  const [equiposRes, inscripcionesRes, palmaresRes, conPalmares] = await Promise.all([
     db().from('equipos').select('id, nombre, color, escudo_url').order('id'),
     inicial
       ? db().from('inscripciones').select('equipo_id, zona').eq('torneo_id', inicial.id)
       : Promise.resolve({ data: [], error: null }),
+    db().from('palmares').select('equipo_id, torneo:torneos(nombre)').eq('puesto', 1),
+    seccionVisible('palmares'),
   ])
   const equipos = sinError<EquipoFila[]>(equiposRes, 'los equipos')
+  // Títulos de cada equipo (una estrella por título en tablas y fichas)
+  const titulosPorEquipo = new Map<number, string[]>()
+  if (conPalmares) {
+    for (const p of sinError<{ equipo_id: number; torneo: { nombre: string } | null }[]>(palmaresRes, 'el palmarés')) {
+      if (!p.torneo) continue
+      titulosPorEquipo.set(p.equipo_id, [...(titulosPorEquipo.get(p.equipo_id) ?? []), `Campeón ${p.torneo.nombre}`])
+    }
+  }
   const inscripciones = sinError<{ equipo_id: number; zona: string }[]>(inscripcionesRes, 'las inscripciones')
   const zonaPorEquipo = new Map(inscripciones.map(i => [i.equipo_id, i.zona]))
 
@@ -156,6 +166,7 @@ const getEquiposPorId = cache(async (): Promise<Map<string, Equipo>> => {
         grupo: zonaPorEquipo.get(e.id) === '2' ? '2' : '1',
         playoff: false,
         logo: e.escudo_url ? publicUrl(e.escudo_url) : undefined,
+        titulos: titulosPorEquipo.get(e.id) ?? [],
       }]
     })
   )
@@ -395,8 +406,10 @@ export const getPestanasTablas = cache(async (): Promise<PestanaTablas[]> => {
   ])
   const partidosPlayoff = partidos.filter(p => p.fase === 'playoff')
 
-  // Una llave por cada copa con algún resultado de playoff cargado
-  const copasConPlayoff = copas.filter(c => partidosPlayoff.some(p => p.torneoId === c.id && p.jugado))
+  // Una llave por cada copa con algún resultado de playoff cargado. Si la sección
+  // de playoffs está apagada en Ajustes (config.seccion_playoffs), no se muestran.
+  const conPlayoffs = await seccionVisible('playoffs')
+  const copasConPlayoff = conPlayoffs ? copas.filter(c => partidosPlayoff.some(p => p.torneoId === c.id && p.jugado)) : []
   const llaves = copasConPlayoff.map((copa): Llave => {
     const tabla = tablasCopas.filter(t => t.id === String(copa.id)).flatMap(t => t.posiciones)
     const impar = tabla.length % 2 === 1
@@ -540,4 +553,71 @@ export async function getSanciones(): Promise<Sancion[]> {
       jugador: s.jugador?.nombre,
       fechasSuspension: s.fechas_susp ?? 0,
     }))
+}
+
+// --- Sponsors ------------------------------------------------------------------------
+
+// Sponsors activos y vigentes (v_sponsors_activos ya filtra por activo y fechas),
+// por orden de aparición
+export const getSponsorsActivos = cache(async (): Promise<Sponsor[]> => {
+  const filas = sinError<{ id: number; nombre: string; nivel: string; logo_url: string | null; link: string | null; texto: string | null }[]>(
+    await db().from('v_sponsors_activos').select('id, nombre, nivel, logo_url, link, texto, orden').order('orden'),
+    'los sponsors'
+  )
+  return filas
+    .filter(f => f.nivel === 'vip' || f.nivel === 'banner' || f.nivel === 'tira')
+    .map(f => ({
+      id: f.id,
+      nombre: f.nombre,
+      nivel: f.nivel as Sponsor['nivel'],
+      logo: f.logo_url ? publicUrl(f.logo_url) : undefined,
+      link: f.link ?? undefined,
+      texto: f.texto ?? undefined,
+    }))
+})
+
+export async function getConfigPopupSponsors(): Promise<ConfigPopupSponsors> {
+  const v = await getConfigValor<Partial<ConfigPopupSponsors>>('sponsors_popup')
+  return { activo: v?.activo === true, frecuencia_horas: Number(v?.frecuencia_horas) > 0 ? Number(v?.frecuencia_horas) : 24 }
+}
+
+// --- Tienda e Instagram ------------------------------------------------------------------
+// De dónde salen lo decide config.fuente_tienda / config.fuente_instagram:
+// "sheet" (como siempre) o "db" (lo que se carga en el panel). Lo cambia Toto
+// cuando verifique los datos de la base.
+
+// "S, M, L y XL" -> ["S","M","L","XL"]; "-" o vacío -> []
+function opciones(valor: string | null): string[] {
+  const limpio = (valor ?? '').trim()
+  if (!limpio || limpio === '-') return []
+  return limpio.split(/,|\s+y\s+/i).map(v => v.trim()).filter(v => v && v !== '-')
+}
+
+export async function getProductos(): Promise<Producto[]> {
+  if ((await getConfigValor<string>('fuente_tienda')) !== 'db') return productosDelSheet()
+  const filas = sinError<{ id: number; nombre: string; tipo: string | null; precio: number | null; descripcion: string | null; imagen_url: string | null; talles: string | null; colores: string | null }[]>(
+    await db().from('productos').select('id, nombre, tipo, precio, descripcion, imagen_url, talles, colores').eq('activo', true).order('orden').order('id'),
+    'los productos'
+  )
+  return filas.map(f => ({
+    id: String(f.id),
+    nombre: f.nombre,
+    tipo: f.tipo ?? '',
+    precio: Number(f.precio ?? 0),
+    descripcion: f.descripcion ?? '',
+    imagen: f.imagen_url ? publicUrl(f.imagen_url) : undefined,
+    talles: opciones(f.talles),
+    colores: opciones(f.colores),
+  }))
+}
+
+export async function getInstagramPosts(): Promise<InstagramPost[]> {
+  if ((await getConfigValor<string>('fuente_instagram')) !== 'db') return instagramDelSheet()
+  const filas = sinError<{ id: number; imagen_url: string | null; link: string | null; texto: string | null }[]>(
+    await db().from('instagram').select('id, imagen_url, link, texto').eq('activo', true).order('orden').order('id'),
+    'los posteos de Instagram'
+  )
+  return filas
+    .filter(f => f.imagen_url)
+    .map(f => ({ id: String(f.id), imagen: publicUrl(f.imagen_url!), link: f.link || 'https://instagram.com', texto: f.texto ?? undefined }))
 }

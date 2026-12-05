@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowLeft, Instagram, MessageCircle, Users, Calendar, Star, AlertTriangle } from 'lucide-react'
 import { getEquipoBySlug, getEquipos, getPartidosEquipo, getPlantelConEstadisticas, getResumenEquipo } from '@/lib/datos'
 import { TeamAvatar } from '@/components/shared/team-avatar'
+import { Estrellas } from '@/components/shared/estrellas'
 import type { Metadata } from 'next'
 
 interface Props {
@@ -55,6 +56,12 @@ export default async function EquipoDetallePage({ params }: Props) {
             />
             <div className="text-center md:text-left">
               <h1 className="text-4xl font-black uppercase tracking-tight text-white md:text-5xl">{equipo.nombre}</h1>
+              {equipo.titulos && equipo.titulos.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+                  <Estrellas titulos={equipo.titulos} />
+                  <span className="text-sm font-semibold text-white/85">{equipo.titulos.join(' · ')}</span>
+                </div>
+              )}
               {/* Los números son la fila del equipo en la tabla de un torneo (no la temporada entera): por eso va el nombre del torneo arriba */}
               {resumen && (
                 <>

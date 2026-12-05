@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Medal, Trophy } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { TeamAvatar } from '@/components/shared/team-avatar'
+import { Estrellas } from '@/components/shared/estrellas'
 import type { Posicion } from '@/lib/types'
 
 interface Corte {
@@ -156,6 +157,7 @@ export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimple
                           {pos.equipo.nombre}
                           {pos.puntosDescontados > 0 && <span className="text-red-600"> (*)</span>}
                         </span>
+                        <Estrellas titulos={pos.equipo.titulos} className="shrink-0" dentroDeEnlace />
                       </Link>
                     </td>
 

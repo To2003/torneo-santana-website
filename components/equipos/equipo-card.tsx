@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { TeamAvatar } from '@/components/shared/team-avatar'
 import type { Equipo } from '@/lib/types'
+import { Estrellas } from '@/components/shared/estrellas'
 
 interface EquipoCardProps {
   equipo: Equipo
@@ -36,6 +37,7 @@ export function EquipoCard({ equipo }: EquipoCardProps) {
       <div className="p-4 text-center">
         <h3 className="mb-3 text-lg font-bold uppercase tracking-wide text-foreground">
           {equipo.nombre}
+          <Estrellas titulos={equipo.titulos} dentroDeEnlace className="ml-1.5" />
         </h3>
 
         {/* Ver Perfil button */}

@@ -4,13 +4,16 @@ import { UltimosMVPs } from '@/components/home/ultimos-mvps'
 import { SancionesCard } from '@/components/home/sanciones-card'
 import { InfoTorneo } from '@/components/home/info-torneo'
 import { InstagramCarousel } from '@/components/home/instagram-carousel'
+import { BannerSponsors, FranjaPresentadoPor } from '@/components/sponsors/sponsors'
 import {
   getConfiguracion,
   getPestanasTablas,
   getUltimosMVPs,
   getEquipos,
   getInstagramPosts,
-  getSanciones
+  getSanciones,
+  getSponsorsActivos,
+  seccionVisible
 } from '@/lib/datos'
 
 // Datos de respaldo oficiales por si el Sheets falla, viene vacío o está desactualizado
@@ -31,13 +34,16 @@ const configRespaldo = {
 }
 
 export default async function HomePage() {
-  const [configSheet, pestanas, ultimosMVPs, equipos, instagramPosts, sanciones] = await Promise.all([
+  const [configSheet, pestanas, ultimosMVPs, equipos, instagramPosts, sanciones, sponsors, verInstagram, verSanciones] = await Promise.all([
     getConfiguracion(),
     getPestanasTablas(),
     getUltimosMVPs(),
     getEquipos(),
     getInstagramPosts(),
-    getSanciones()
+    getSanciones(),
+    getSponsorsActivos(),
+    seccionVisible('instagram'),
+    seccionVisible('sanciones')
   ])
 
   // Lo que se juega actualmente (clasificación, copas o llaves), apilado
@@ -67,6 +73,9 @@ export default async function HomePage() {
       {/* Hero Section */}
       <Hero config={config} />
 
+      {/* Sponsors VIP: "Presentado por" (no aparece si no hay) */}
+      <FranjaPresentadoPor sponsors={sponsors.filter(s => s.nivel === 'vip')} />
+
       {/* Main Content */}
       <section className="bg-court py-8">
         <div className="relative mx-auto max-w-7xl px-4">
@@ -82,14 +91,17 @@ export default async function HomePage() {
                 partidos={ultimosMVPs}
                 equipos={equipos}
               />
-              <SancionesCard sanciones={sanciones} />
+              {verSanciones && <SancionesCard sanciones={sanciones} />}
             </div>
           </div>
         </div>
       </section>
 
       {/* Carrusel de Instagram */}
-      <InstagramCarousel posts={instagramPosts} />
+      {/* Banner de sponsors entre secciones (no aparece si no hay) */}
+      <BannerSponsors sponsors={sponsors.filter(s => s.nivel === 'banner')} />
+
+      {verInstagram && <InstagramCarousel posts={instagramPosts} />}
 
       {/* Info del Torneo */}
       <InfoTorneo config={config} />
