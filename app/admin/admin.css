@@ -1,0 +1,226 @@
+/* Panel /admin. Tokens, tipografía y componentes de docs/prototipo-admin.html.
+   Todo acotado bajo .adm para no mezclarse con el Tailwind del sitio público.
+   Paleta del sitio: azul cancha, naranja ladrillo, amarillo pelota. */
+.adm {
+  --bg: #F4F2EE; --surface: #FFFFFF; --surface-2: #FAF8F5;
+  --ink: #16293C; --muted: #5E7083; --line: #E2DED6;
+  --navy: #16293C; --navy-soft: #24405A;
+  --accent: #E8833A; --gold: #F5B92E;
+  --good: #2E7D4F; --warn: #B2740E; --crit: #B4392F;
+  --f-head: var(--font-barlow), 'Inter', sans-serif;
+  --f-body: var(--font-inter), system-ui, sans-serif;
+  --r: 12px;
+  color-scheme: light;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  .adm {
+    --bg: #0E1A26; --surface: #15283A; --surface-2: #1B3047;
+    --ink: #EAF1F7; --muted: #9DB2C5; --line: #2A4057;
+    --navy: #0A1724; --navy-soft: #1B3047;
+    --accent: #F0924B; --gold: #F5B92E;
+    --good: #5FC78C; --warn: #E6B45A; --crit: #F08173;
+    color-scheme: dark;
+  }
+}
+.adm *, .adm *::before, .adm *::after { box-sizing: border-box }
+.adm button, .adm input, .adm select, .adm textarea { font: inherit; color: inherit }
+.adm :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.adm a { color: inherit }
+
+.adm .shell { display: flex; min-height: 100vh }
+
+.adm .side { width: 238px; flex: 0 0 238px; background: var(--navy); color: #DCE7F0; display: flex; flex-direction: column;
+  padding-block: 18px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 14px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto }
+.adm .brand { font-family: var(--f-head); line-height: 1; margin-bottom: 22px; text-decoration: none; display: block }
+.adm .brand b { display: block; font-size: 15px; letter-spacing: 3px; color: #fff; font-weight: 600 }
+.adm .brand i { display: block; font-size: 26px; letter-spacing: 1px; color: var(--gold); font-style: normal; font-weight: 700 }
+.adm .navgrp { font-family: var(--f-head); font-size: 12px; letter-spacing: 2px; color: #6C8AA6; margin: 14px 0 6px; font-weight: 600 }
+.adm .nav { display: flex; flex-direction: column; gap: 2px }
+.adm .nav a { display: flex; align-items: center; gap: 9px; border-radius: 9px; padding: 9px 11px; color: #C3D4E2;
+  text-decoration: none; font-size: 13.5px; min-height: 40px }
+.adm .nav a:hover { background: rgba(255,255,255,.07) }
+.adm .nav a[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 600 }
+.adm .nav svg { width: 17px; height: 17px; flex: 0 0 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.adm .sidefoot { margin-top: auto; padding-top: 16px; font-size: 12px; color: #8FA9C1; border-top: 1px solid rgba(255,255,255,.1) }
+.adm .sidefoot button { background: none; border: 0; color: #C3D4E2; cursor: pointer; padding: 6px 0; text-decoration: underline }
+
+.adm .main { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.adm .topbar { position: sticky; top: 0; z-index: 9; background: var(--surface);
+  border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.adm .topbar h1 { font-family: var(--f-head); font-size: 25px; font-weight: 700; margin: 0; letter-spacing: .4px }
+.adm .topbar .sp { flex: 1 }
+.adm .wrap { padding-block: 20px 92px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); max-width: 1080px; width: 100% }
+
+.adm .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden }
+.adm .card + .card, .adm .card + .bloque, .adm .bloque + .card { margin-top: 16px }
+.adm .card > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 13px 15px; border-bottom: 1px solid var(--line); background: var(--surface-2) }
+.adm .card > header h2 { font-family: var(--f-head); font-size: 18px; font-weight: 700; margin: 0; letter-spacing: .3px }
+.adm .card > header .sp { flex: 1 }
+.adm .card .body { padding: 15px }
+.adm .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 12px }
+
+.adm .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 8px 13px; cursor: pointer; font-size: 13px; font-weight: 500; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; white-space: nowrap }
+.adm .btn:hover { background: var(--surface-2) }
+.adm .btn:disabled { opacity: .45; cursor: default }
+.adm .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600 }
+.adm .btn.pri:hover { filter: brightness(1.06) }
+.adm .btn.sm { padding: 5px 10px; font-size: 12px; min-height: 32px }
+.adm .btn.danger { color: var(--crit); border-color: color-mix(in srgb, var(--crit) 40%, var(--line)) }
+.adm .btn.grande { min-height: 48px; font-size: 15px; padding: 10px 18px }
+
+.adm label.fld { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); font-weight: 500 }
+.adm label.fld select, .adm label.fld input, .adm label.fld textarea, .adm .ctrl {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 14px;
+  color: var(--ink); width: 100%; min-width: 0; min-height: 40px }
+.adm label.fld input[type="color"] { padding: 3px; height: 40px }
+.adm label.fld input[type="checkbox"] { width: auto; min-height: 0 }
+.adm label.fld .ayuda { font-weight: 400; font-size: 11.5px }
+.adm .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end }
+.adm .row > * { flex: 1 1 150px; min-width: 0 }
+.adm .row > .fijo { flex: 0 0 auto }
+.adm .pila > * + * { margin-top: 10px }
+
+.adm table { width: 100%; border-collapse: collapse; font-size: 13.5px }
+.adm th { font-family: var(--f-head); font-size: 12.5px; letter-spacing: 1.2px; color: var(--muted); text-align: left;
+  font-weight: 600; padding: 8px 9px; border-bottom: 1px solid var(--line); white-space: nowrap }
+.adm td { padding: 9px; border-bottom: 1px solid var(--line); vertical-align: middle }
+.adm tr:last-child td { border-bottom: 0 }
+.adm td.num, .adm th.num { text-align: right; font-variant-numeric: tabular-nums }
+.adm .pos { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700;
+  background: var(--surface-2); border: 1px solid var(--line) }
+.adm .pos.p1 { background: var(--gold); border-color: var(--gold); color: #3C2A05 }
+.adm .pts { background: var(--navy-soft); color: #fff; border-radius: 20px; padding: 3px 11px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 12.5px }
+.adm .scroller { overflow-x: auto }
+
+.adm .pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 20px; padding: 3px 10px; font-size: 11.5px; font-weight: 600;
+  font-family: var(--f-head); letter-spacing: .8px; white-space: nowrap }
+.adm .pill.on { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good) }
+.adm .pill.off { background: color-mix(in srgb, var(--muted) 16%, transparent); color: var(--muted) }
+.adm .pill.due { background: color-mix(in srgb, var(--crit) 15%, transparent); color: var(--crit) }
+.adm .pill.warnp { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn) }
+.adm .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 20px;
+  padding: 3px 4px; font-size: 12px; background: var(--surface-2); max-width: 100% }
+.adm .chip b { font-weight: 600; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.adm .chip .z { font-family: var(--f-head); font-size: 11px; letter-spacing: 1px; color: var(--muted); padding-right: 5px }
+.adm .chip button { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 5px 0 0; font-size: 15px; line-height: 1; min-width: 24px; min-height: 24px }
+.adm .chip button:hover { color: var(--crit) }
+
+.adm .crest { width: 26px; height: 26px; border-radius: 50%; flex: 0 0 26px; display: inline-grid; place-items: center;
+  font-family: var(--f-head); font-size: 12px; font-weight: 700; color: #fff; overflow: hidden }
+.adm .crest img { width: 100%; height: 100%; object-fit: cover }
+.adm .crest.sm { width: 21px; height: 21px; flex: 0 0 21px; font-size: 10px }
+.adm .crest.lg { width: 44px; height: 44px; flex: 0 0 44px; font-size: 16px }
+
+.adm .sw { position: relative; width: 42px; height: 24px; flex: 0 0 42px; background: var(--line); border-radius: 20px; border: 0; cursor: pointer; transition: background .15s }
+.adm .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s }
+.adm .sw[aria-checked="true"] { background: var(--good) }
+.adm .sw[aria-checked="true"]::after { transform: translateX(18px) }
+.adm .sw:disabled { opacity: .5; cursor: default }
+@media (prefers-reduced-motion: reduce) { .adm .sw, .adm .sw::after { transition: none } }
+.adm .tog { display: flex; align-items: center; gap: 9px; font-size: 13px }
+
+.adm .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)) }
+.adm .tcard { border: 1px solid var(--line); border-radius: var(--r); padding: 12px; background: var(--surface); display: flex; gap: 10px; align-items: center; min-width: 0 }
+.adm .tcard .meta { min-width: 0; flex: 1 }
+.adm .tcard .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block }
+.adm .tcard .sm { color: var(--muted); font-size: 12px; display: block }
+
+.adm .tourn { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; background: var(--surface) }
+.adm .tourn + .tourn { margin-top: 10px }
+.adm .tourn .hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.adm .tourn h3 { font-family: var(--f-head); font-size: 19px; margin: 0; font-weight: 700 }
+.adm .tourn .sp { flex: 1 }
+.adm .toggles { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line) }
+.adm .grupo { font-family: var(--f-head); font-size: 13px; letter-spacing: 2px; color: var(--muted); font-weight: 600;
+  margin: 18px 0 8px; display: flex; align-items: center; gap: 9px; text-transform: uppercase }
+.adm .grupo::after { content: ""; flex: 1; height: 1px; background: var(--line) }
+.adm .grupo:first-child { margin-top: 0 }
+
+.adm .empty { text-align: center; color: var(--muted); padding: 28px 10px; font-size: 13px }
+.adm .warnbox { background: color-mix(in srgb, var(--crit) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--crit) 35%, var(--line));
+  color: var(--crit); border-radius: 9px; padding: 9px 11px; font-size: 12.5px; margin-top: 10px }
+.adm .infobox { background: color-mix(in srgb, var(--gold) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gold) 46%, var(--line));
+  border-radius: 9px; padding: 9px 11px; font-size: 12.5px; margin-top: 10px }
+.adm .okbox { background: color-mix(in srgb, var(--good) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--good) 35%, var(--line));
+  color: var(--good); border-radius: 9px; padding: 9px 11px; font-size: 12.5px; margin-top: 10px }
+
+/* Carga de fecha: pensada para el celular, de pie, con una mano */
+.adm .match { display: grid; grid-template-columns: 62px 1fr auto 1fr 190px; gap: 10px; align-items: center;
+  padding: 12px 0; border-bottom: 1px solid var(--line) }
+.adm .match:last-child { border-bottom: 0 }
+.adm .match .hora { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; font-weight: 500 }
+.adm .team { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.adm .team.v { justify-content: flex-end; text-align: right }
+.adm .team .nm { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.adm .score { display: flex; align-items: center; gap: 6px }
+.adm .score select { width: 56px; min-height: 44px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 2px; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums }
+.adm .score span { color: var(--muted); font-size: 12px }
+.adm .match select.mvp { width: 100%; min-height: 44px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; font-size: 13px }
+.adm .match .estado { font-size: 11.5px; color: var(--muted); min-height: 16px }
+.adm .match .estado.ok { color: var(--good) }
+.adm .match .estado.mal { color: var(--crit) }
+.adm .match.libre { opacity: .75 }
+.adm .match.libre .freetag { grid-column: 3 / -1; font-family: var(--f-head); letter-spacing: 2px; font-size: 13px; color: var(--warn); font-weight: 600 }
+.adm .match.cargado { background: color-mix(in srgb, var(--good) 5%, transparent) }
+@media (max-width: 760px) {
+  .adm .match { grid-template-columns: 1fr auto 1fr; gap: 8px; padding: 14px 0 }
+  .adm .match .hora { grid-column: 1 / -1 }
+  .adm .match .mvpwrap { grid-column: 1 / -1 }
+  .adm .team .nm { white-space: normal; font-size: 14.5px; line-height: 1.2 }
+  .adm .match.libre .freetag { grid-column: 2 / -1 }
+}
+
+/* Navegación inferior en el celular */
+.adm .mobnav { display: none }
+@media (max-width: 860px) {
+  .adm .side { display: none }
+  .adm .mobnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; background: var(--navy);
+    overflow-x: auto; gap: 2px; padding-block: 7px;
+    padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)) }
+  .adm .mobnav a { flex: 0 0 auto; color: #C3D4E2; font-size: 12.5px; padding: 10px 12px; border-radius: 8px; white-space: nowrap; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center }
+  .adm .mobnav a[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 600 }
+  .adm .wrap { padding-bottom: 110px }
+}
+
+.adm .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  z-index: 30; background: var(--navy); color: #fff; border-radius: 10px; padding: 11px 18px; font-size: 13.5px; font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0,0,0,.26); max-width: calc(100% - 32px) }
+.adm .toast.mal { background: var(--crit) }
+@media (max-width: 860px) { .adm .toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)) } }
+
+.adm dialog { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink);
+  padding: 0; max-width: 560px; width: calc(100% - 32px) }
+.adm dialog.ancho { max-width: 860px }
+.adm dialog::backdrop { background: rgba(8,18,28,.55) }
+.adm dialog > header { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px }
+.adm dialog > header h2 { font-family: var(--f-head); font-size: 19px; margin: 0; flex: 1 }
+.adm dialog > header button { border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; min-width: 32px; min-height: 32px }
+.adm dialog .dbody { padding: 15px; max-height: 64vh; overflow: auto }
+.adm dialog > footer { padding: 12px 16px; border-top: 1px solid var(--line); display: flex; gap: 9px; justify-content: flex-end; flex-wrap: wrap }
+
+/* Esqueleto de carga */
+.adm .skel { background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%;
+  animation: adm-skel 1.2s ease-in-out infinite; border-radius: 8px; height: 14px }
+@keyframes adm-skel { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+@media (prefers-reduced-motion: reduce) { .adm .skel { animation: none } }
+
+/* Login */
+.adm .login { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: var(--navy) }
+.adm .login .caja { width: 100%; max-width: 380px; background: var(--surface); border-radius: 14px; padding: 24px }
+.adm .login .brand b { color: var(--muted) }
+.adm .login .brand i { color: var(--accent) }
+
+.adm .muted { color: var(--muted) }
+.adm .big-num { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2 }
+.adm .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+.adm .acciones { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }

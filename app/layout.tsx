@@ -1,10 +1,5 @@
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
-import { Navbar } from '@/components/layout/navbar'
-import { Footer } from '@/components/layout/footer'
-import { AutoRefresh } from '@/components/shared/auto-refresh'
-import { CartProvider } from '@/components/tienda/cart-context'
 import './globals.css'
 
 const _geist = Geist({ subsets: ['latin'] })
@@ -30,6 +25,9 @@ export const metadata: Metadata = {
   },
 }
 
+// Layout raíz: solo html y body. El navbar, el pie, el carrito, el
+// auto-refresco y Analytics van en app/(sitio)/layout.tsx, para que el panel
+// (/admin) y la página del capitán (/equipo/[token]) no los hereden.
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -38,15 +36,7 @@ export default function RootLayout({
   return (
     <html lang="es" className="bg-background">
       <body className="font-sans antialiased min-h-screen flex flex-col">
-        <AutoRefresh />
-        <CartProvider>
-          <Navbar />
-          <main className="flex-1">
-            {children}
-          </main>
-          <Footer />
-        </CartProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {children}
       </body>
     </html>
   )

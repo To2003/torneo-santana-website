@@ -4,13 +4,24 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F1 · Cimientos del admin.
+F2 · Carga de fecha.
 
 ## Próximo paso
-F1: separar el sitio público en el grupo de rutas `(sitio)` (para que /admin y
-/equipo no tengan el navbar), clientes Supabase con sesión, `proxy.ts`, login.
+F2: `lib/admin/datos.ts` (lecturas del panel con sesión) y la pantalla
+/admin/fecha (componente cliente que recibe los datos por props).
 
 ## Hecho
+- F1 ✔ Cimientos del admin: sitio público movido al grupo `(sitio)` (URLs
+  iguales); `lib/supabase/sesion.ts` (cliente con cookies, solo panel) y
+  `client.ts` (navegador); `proxy.ts` (refresca sesión, /admin sin usuario → login,
+  `X-Robots-Tag: noindex` y `Referrer-Policy: no-referrer` en /admin y /equipo);
+  login/logout con verificación contra `admins` (si no está: cierra sesión y lo
+  dice); roles con `exigirRol` en el servidor; `ejecutar()` para acciones (rol +
+  traducción de errores + `updateTag`/`revalidatePath`); traductor de errores con
+  9 tests; kit de UI (botón, campo, tarjeta, modal, confirmación en la página,
+  toast, vacío, esqueleto, interruptor, escudo); shell con barra lateral y barra
+  inferior. Verificado: batería completa en verde; sin sesión /admin/* va al
+  login; login con datos falsos muestra "El mail o la contraseña no coinciden".
 - F0 ✔ Cierre de Etapa 1: sanciones y estado de la tienda desde la base;
   revalidate 60 en todo (también lo que queda del Sheet); auto-refresco a 60 s y
   en pausa con la pestaña oculta; etiqueta `datos-publicos` en el fetch público
@@ -21,6 +32,14 @@ F1: separar el sitio público en el grupo de rutas `(sitio)` (para que /admin y
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- `proxy.ts` en vez de `middleware.ts`: en Next 16 `middleware` está deprecado y
+  renombrado a `proxy` (docs incluidas en node_modules/next/dist/docs).
+- El rol sale de la fila propia de `admins`; si RLS no deja leerla, se usa
+  `es_admin()` como respaldo (y entonces el rol es "admin"). Un usuario de rol
+  "resultados" necesita poder leer su propia fila (ver QA).
+- Analytics de Vercel, navbar, carrito y auto-refresco solo en el sitio público.
+- Pantallas extra respecto del prototipo: "Tienda e Instagram" (el spec pide ABM
+  de ambos) y el palmarés va dentro de Torneos (campeón por torneo).
 - ESLint 9 y no 10: los plugins de `eslint-config-next` 16.2 todavía apuntan a 9.
 - `components/ui/**` (shadcn generado) fuera del lint. Dos `set-state-in-effect`
   heredados (carrito y use-mobile) quedan con excepción comentada: leen
