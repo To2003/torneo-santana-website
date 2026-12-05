@@ -16,7 +16,7 @@ export default async function TiendaPage() {
   return (
     <div className="min-h-screen">
       {/* Header */}
-      <section className="bg-gradient-to-br from-[#1a3a5c] via-[#1a5f7a] to-[#0d2340] py-12">
+      <section className="bg-gradient-to-br from-torneo-navy via-torneo-primary to-torneo-primary-dark py-12">
         <div className="mx-auto max-w-7xl px-4 text-center">
           <h1 className="text-4xl font-black uppercase tracking-tight text-white md:text-5xl">
             Tienda <span className="text-torneo-accent">Oficial</span>

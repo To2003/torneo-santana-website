@@ -57,7 +57,7 @@ export function EncabezadoTabla({ titulo, detalle, variante }: { titulo: string;
   const estilo = variante ? VARIANTES[variante] : null
   return (
     <>
-      <div className="flex items-center justify-between gap-4 bg-[#0d2340] px-5 py-3">
+      <div className="flex items-center justify-between gap-4 bg-torneo-primary-dark px-5 py-3">
         <h2 className={cn('flex items-center gap-2 text-lg font-bold', estilo?.titulo ?? 'text-white')}>
           {estilo && <Medal className="h-5 w-5" aria-hidden="true" />}
           {titulo}
@@ -103,7 +103,7 @@ export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimple
                   <abbr title="Posición" className="no-underline">Pos</abbr>
                 </th>
                 <th scope="col" className="sticky left-12 z-10 bg-white px-2 py-2.5 text-left font-medium">Equipo</th>
-                <th scope="col" className={cn('bg-white px-2 py-2.5 text-center font-semibold text-[#0d2340]', PTS_FIJO)}>
+                <th scope="col" className={cn('bg-white px-2 py-2.5 text-center font-semibold text-torneo-primary-dark', PTS_FIJO)}>
                   <abbr title="Puntos" className="no-underline">Pts</abbr>
                 </th>
                 {COLUMNAS.map(c => (
@@ -153,7 +153,7 @@ export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimple
                           className="h-8 w-8 shrink-0 md:h-9 md:w-9"
                           textClassName="text-xs"
                         />
-                        <span className="min-w-0 truncate font-semibold text-slate-800 decoration-[#f5a623] decoration-2 underline-offset-4 hover:underline md:overflow-visible md:whitespace-nowrap">
+                        <span className="min-w-0 truncate font-semibold text-slate-800 decoration-torneo-accent decoration-2 underline-offset-4 hover:underline md:overflow-visible md:whitespace-nowrap">
                           {pos.equipo.nombre}
                           {pos.puntosDescontados > 0 && <span className="text-red-600"> (*)</span>}
                         </span>
@@ -161,7 +161,7 @@ export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimple
                       </Link>
                     </td>
 
-                    <td className={cn('px-2 py-3 text-center text-xl font-black text-[#0d2340]', PTS_FIJO, podio.fondo)}>{pos.pts}</td>
+                    <td className={cn('px-2 py-3 text-center text-xl font-black text-torneo-primary-dark', PTS_FIJO, podio.fondo)}>{pos.pts}</td>
                     {COLUMNAS.map(c => (
                       <td key={c.sigla} className={cn('px-2 py-3 text-center font-medium', c.color)}>{pos[c.campo]}</td>
                     ))}
@@ -177,7 +177,7 @@ export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimple
         <div className="space-y-1.5 border-t border-slate-100 bg-slate-50 px-4 py-3 text-xs">
           {corte && (
             <p className="flex items-center gap-2 text-slate-600">
-              <span aria-hidden="true" className="h-3 w-1 rounded-full bg-[#f5a623]" />
+              <span aria-hidden="true" className="h-3 w-1 rounded-full bg-torneo-accent" />
               {corte.etiqueta}
             </p>
           )}
@@ -195,7 +195,7 @@ export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimple
 export function ProximamenteCard({ titulo }: { titulo: string }) {
   return (
     <div className="overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5">
-      <div className="bg-[#0d2340] px-5 py-3">
+      <div className="bg-torneo-primary-dark px-5 py-3">
         <h2 className="text-lg font-bold text-white">{titulo}</h2>
       </div>
       <div className="flex flex-col items-center justify-center gap-2 p-10 text-center">

@@ -59,7 +59,7 @@ const Rotulo = ({ children, claro }: { children: ReactNode; claro?: boolean }) =
 export function FranjaPresentadoPor({ sponsors }: { sponsors: Sponsor[] }) {
   if (sponsors.length === 0) return null
   return (
-    <section aria-label="Sponsors principales" className="border-y border-white/10 bg-[#0d2340]">
+    <section aria-label="Sponsors principales" className="border-y border-white/10 bg-torneo-primary-dark">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-4 py-4">
         <span className="flex flex-col items-center leading-tight">
           <span className="text-sm font-semibold text-white/80">Presentado por</span>
@@ -68,7 +68,7 @@ export function FranjaPresentadoPor({ sponsors }: { sponsors: Sponsor[] }) {
         {sponsors.map(s => (
           <EnlaceSponsor key={s.id} sponsor={s} lugar="franja"
             className="rounded-lg bg-white px-3 py-2 shadow-sm outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-torneo-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-            <Logo sponsor={s} ancho={132} alto={44} className="text-sm text-[#0d2340]" />
+            <Logo sponsor={s} ancho={132} alto={44} className="text-sm text-torneo-primary-dark" />
           </EnlaceSponsor>
         ))}
       </div>
@@ -97,10 +97,10 @@ export function BannerSponsors({ sponsors }: { sponsors: Sponsor[] }) {
         {visibles.map(s => (
           <EnlaceSponsor key={s.id} sponsor={s} lugar="banner"
             className="flex min-h-[96px] items-center gap-4 rounded-xl bg-white p-4 shadow-lg ring-1 ring-black/5 outline-none transition-shadow hover:shadow-xl focus-visible:ring-2 focus-visible:ring-torneo-accent">
-            <Logo sponsor={s} ancho={120} alto={64} className="shrink-0 text-[#0d2340]" />
+            <Logo sponsor={s} ancho={120} alto={64} className="shrink-0 text-torneo-primary-dark" />
             <span className="min-w-0 flex-1">
               <Rotulo>Publicidad</Rotulo>
-              <span className="block text-lg font-bold text-[#0d2340]">{s.nombre}</span>
+              <span className="block text-lg font-bold text-torneo-primary-dark">{s.nombre}</span>
               {s.texto && <span className="block text-sm text-slate-600">{s.texto}</span>}
             </span>
           </EnlaceSponsor>
@@ -119,14 +119,14 @@ export function BannerSponsors({ sponsors }: { sponsors: Sponsor[] }) {
 export function TiraSponsors({ sponsors }: { sponsors: Sponsor[] }) {
   if (sponsors.length === 0) return null
   return (
-    <section aria-label="Sponsors" className="border-t border-white/10 bg-[#0d2340]">
+    <section aria-label="Sponsors" className="border-t border-white/10 bg-torneo-primary-dark">
       <div className="mx-auto max-w-7xl px-4 py-4">
         <div className="mb-2 text-center"><Rotulo claro>Sponsors</Rotulo></div>
         <div className="flex snap-x gap-3 overflow-x-auto pb-1 [scrollbar-width:thin] md:justify-center">
           {sponsors.map(s => (
             <EnlaceSponsor key={s.id} sponsor={s} lugar="tira"
               className="shrink-0 snap-start rounded-lg bg-white/95 px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-torneo-accent">
-              <Logo sponsor={s} ancho={96} alto={36} className="text-xs text-[#0d2340]" />
+              <Logo sponsor={s} ancho={96} alto={36} className="text-xs text-torneo-primary-dark" />
             </EnlaceSponsor>
           ))}
         </div>
@@ -180,9 +180,9 @@ export function PopupSponsor({ sponsors, config }: { sponsors: Sponsor[]; config
           className="-mr-1 flex h-11 w-11 items-center justify-center rounded-full text-2xl leading-none text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-torneo-accent">×</button>
       </div>
       <EnlaceSponsor sponsor={sponsor} lugar="popup" className="flex items-center gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-torneo-accent">
-        <Logo sponsor={sponsor} ancho={96} alto={64} className="shrink-0 text-[#0d2340]" />
+        <Logo sponsor={sponsor} ancho={96} alto={64} className="shrink-0 text-torneo-primary-dark" />
         <span className="min-w-0">
-          <span className="block font-bold text-[#0d2340]">{sponsor.nombre}</span>
+          <span className="block font-bold text-torneo-primary-dark">{sponsor.nombre}</span>
           {sponsor.texto && <span className="block text-sm text-slate-600">{sponsor.texto}</span>}
         </span>
       </EnlaceSponsor>

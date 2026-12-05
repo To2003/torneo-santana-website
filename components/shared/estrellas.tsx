@@ -14,7 +14,7 @@ export function Estrellas({ titulos, className = '', dentroDeEnlace = false }: {
             <path d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.7L10 14.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z" />
           </svg>
           <span role="tooltip"
-            className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-[#0d2340] px-2 py-1 text-[11px] font-semibold text-white shadow-lg group-hover:block group-focus:block">
+            className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-torneo-primary-dark px-2 py-1 text-[11px] font-semibold text-white shadow-lg group-hover:block group-focus:block">
             {t}
           </span>
         </span>

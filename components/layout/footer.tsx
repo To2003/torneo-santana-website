@@ -3,7 +3,7 @@ import { Github, Linkedin, Globe } from 'lucide-react'
 
 export function Footer() {
   return (
-    <footer className="border-t border-torneo-primary/20 bg-gradient-to-b from-[#1a3a5c] to-[#0d2340]">
+    <footer className="border-t border-torneo-primary/20 bg-gradient-to-b from-torneo-navy to-torneo-primary-dark">
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
         <div className="flex flex-col items-center gap-6 md:flex-row md:justify-between">
           {/* Logo y nombre */}

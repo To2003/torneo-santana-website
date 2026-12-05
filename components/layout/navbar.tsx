@@ -20,7 +20,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-gradient-to-b from-[#1a3a5c] to-[#0d2340] shadow-lg">
+    <header className="sticky top-0 z-50 w-full bg-gradient-to-b from-torneo-navy to-torneo-primary-dark shadow-lg">
       {/* Volleyball net pattern overlay */}
       <div
         className="absolute inset-0 opacity-10"

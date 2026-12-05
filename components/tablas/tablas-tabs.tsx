@@ -31,7 +31,7 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
   return (
     <div className="space-y-6">
       <div className="flex justify-center">
-        <div role="tablist" aria-label="Tablas" className="inline-flex max-w-full overflow-x-auto rounded-full bg-[#0d2340] p-1 shadow-lg">
+        <div role="tablist" aria-label="Tablas" className="inline-flex max-w-full overflow-x-auto rounded-full bg-torneo-primary-dark p-1 shadow-lg">
           {pestanas.map((pestana) => {
             const seleccionada = activa === pestana.id
             return (
@@ -43,13 +43,13 @@ export function TablasTabs({ pestanas }: TablasTabsProps) {
                 aria-selected={seleccionada}
                 onClick={() => setActiva(pestana.id)}
                 className={cn(
-                  'whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold sm:px-5 sm:text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#f5a623]',
-                  seleccionada ? 'bg-[#f5a623] text-[#0d2340]' : 'text-white/75 hover:text-white'
+                  'whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-semibold sm:px-5 sm:text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-torneo-accent',
+                  seleccionada ? 'bg-torneo-accent text-torneo-primary-dark' : 'text-white/75 hover:text-white'
                 )}
               >
                 {pestana.titulo}
                 {pestana.enJuego && (
-                  <span className={cn('ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle', seleccionada ? 'bg-[#0d2340]' : 'bg-[#f5a623]')} aria-label="en juego" />
+                  <span className={cn('ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle', seleccionada ? 'bg-torneo-primary-dark' : 'bg-torneo-accent')} aria-label="en juego" />
                 )}
               </button>
             )

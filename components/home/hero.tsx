@@ -7,7 +7,7 @@ interface HeroProps {
 
 export function Hero({ config }: HeroProps) {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-[#1a3a5c] via-[#1a5f7a] to-[#0d2340] py-12 md:py-16">
+    <section className="relative overflow-hidden bg-gradient-to-br from-torneo-navy via-torneo-primary to-torneo-primary-dark py-12 md:py-16">
       {/* Volleyball net pattern */}
       <div 
         className="absolute inset-0 opacity-5"

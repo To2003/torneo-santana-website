@@ -7,6 +7,7 @@
   /* Colores del Torneo Santana */
   --torneo-primary: #1a5f7a;
   --torneo-primary-dark: #0d2340;
+  --torneo-navy: #1a3a5c;
   --torneo-accent: #f5a623;
   --torneo-accent-light: #ffd54f;
   --torneo-court: #e8752a;
@@ -60,6 +61,7 @@
   /* Custom torneo colors */
   --color-torneo-primary: var(--torneo-primary);
   --color-torneo-primary-dark: var(--torneo-primary-dark);
+  --color-torneo-navy: var(--torneo-navy);
   --color-torneo-accent: var(--torneo-accent);
   --color-torneo-accent-light: var(--torneo-accent-light);
   --color-torneo-court: var(--torneo-court);

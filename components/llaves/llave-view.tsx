@@ -44,7 +44,7 @@ function Rondas({ rondas }: { rondas: RondaLlave[] }) {
     <div className={cn('grid gap-5 md:gap-4', COLUMNAS_RONDAS[rondas.length])}>
       {rondas.map(ronda => (
         <section key={ronda.nombre} className="flex flex-col">
-          <h3 className="mb-2 text-sm font-semibold text-[#0d2340]">{ronda.nombre}</h3>
+          <h3 className="mb-2 text-sm font-semibold text-torneo-primary-dark">{ronda.nombre}</h3>
           <div className="flex flex-1 flex-col justify-around gap-3">
             {ronda.cruces.map(cruce => <Cruce key={cruce.id} cruce={cruce} />)}
           </div>
@@ -70,7 +70,7 @@ function Cruce({ cruce }: { cruce: CruceLlave }) {
     <article
       className={cn(
         'rounded-lg bg-white ring-1',
-        esFinal ? 'ring-2 ring-[#f5a623]' : 'ring-slate-200'
+        esFinal ? 'ring-2 ring-torneo-accent' : 'ring-slate-200'
       )}
     >
       <header className="flex items-baseline justify-between gap-2 border-b border-slate-100 px-3 py-1.5 text-xs">
@@ -125,15 +125,15 @@ function Lado({ participante, cruce }: { participante: ParticipanteCruce; cruce:
         />
         <span
           className={cn(
-            'truncate text-sm decoration-[#f5a623] decoration-2 underline-offset-4 hover:underline',
-            gano ? 'font-bold text-[#0d2340]' : 'font-medium text-slate-700'
+            'truncate text-sm decoration-torneo-accent decoration-2 underline-offset-4 hover:underline',
+            gano ? 'font-bold text-torneo-primary-dark' : 'font-medium text-slate-700'
           )}
         >
           {equipo.nombre}
         </span>
       </Link>
       {sets !== undefined && (
-        <span className={cn('w-5 shrink-0 text-center text-base tabular-nums', gano ? 'font-black text-[#0d2340]' : 'text-slate-500')}>
+        <span className={cn('w-5 shrink-0 text-center text-base tabular-nums', gano ? 'font-black text-torneo-primary-dark' : 'text-slate-500')}>
           {sets}
         </span>
       )}
@@ -144,14 +144,14 @@ function Lado({ participante, cruce }: { participante: ParticipanteCruce; cruce:
 function Clasificacion({ clasificacion }: { clasificacion: Llave['clasificacion'] }) {
   return (
     <div className="border-t border-dashed border-slate-300 pt-5">
-      <h3 className="mb-3 text-sm font-semibold text-[#0d2340]">Posiciones finales</h3>
+      <h3 className="mb-3 text-sm font-semibold text-torneo-primary-dark">Posiciones finales</h3>
       <ol className="grid gap-2 sm:grid-cols-2">
         {clasificacion.map(({ puesto, equipo }) => (
           <li key={equipo.id} className="flex items-center gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200">
             <span className={cn('inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold', COLOR_PUESTO[puesto] ?? 'bg-slate-100 text-slate-500')}>
               {puesto}
             </span>
-            <Link href={`/equipos/${equipo.slug}`} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-800 hover:underline decoration-[#f5a623] decoration-2 underline-offset-4">
+            <Link href={`/equipos/${equipo.slug}`} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-800 hover:underline decoration-torneo-accent decoration-2 underline-offset-4">
               <TeamAvatar nombre={equipo.nombre} colorPrimario={equipo.colorPrimario} logo={equipo.logo} className="h-7 w-7 shrink-0" textClassName="text-[10px]" />
               <span className="truncate">{equipo.nombre}</span>
             </Link>
