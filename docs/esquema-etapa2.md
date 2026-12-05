@@ -65,3 +65,25 @@ devuelven `permission denied`, como corresponde.
 `fuente_tienda` y `fuente_instagram` (`"sheet"`), `horarios_fecha`
 (`{dia, desde, lugar}`), `ascensos_descensos` (`{bajan, suben}`), y
 `cuota_por_fecha`, que se leyó antes y ya no aparece.
+
+## Lo que agregó `13-ajustes-sitio.sql` (relevado el 5/12 con la clave anon)
+
+El archivo SQL no está en el repo ni se subió: lo que sigue sale de leer la API.
+
+| Objeto | Encontrado |
+|---|---|
+| `horarios_torneo` | id, torneo_id (bigint), dia_semana (smallint), hora (text), lugar (text), frecuencia (text), desde_el (date), hasta_el (date), nota. Vacía. |
+| `torneos` | + `categoria` (text: mixto / masculino / femenino), + `playoff` (jsonb) |
+| `torneos.playoff` | en Oro y Plata: `{activo, siembra_de, clasifican, cruce: "1_vs_ultimo", tercer_puesto, mejor_de, mejor_de_final}` |
+| `sponsors` / `v_sponsors_activos` | + `boton` |
+| `config.sitio` | `{temporada, titulo, descripcion, fecha_inicio, fecha_fin_texto, direccion, maps_url (null), reglamento_url (null), reglas[]}` |
+| `proximas_jornadas(p_cuantas int)` | filas: dia, hora, lugar, torneo_id, torneo, categoria, fecha_numero, nota. Hoy vacía. |
+| `jornadas_entre(p_torneo, p_desde date, p_hasta date)` | mismas columnas que `proximas_jornadas` |
+| `fechas_sugeridas(p_torneo, p_cuantas, p_desde date)` | devuelve filas; los nombres de columna no se pudieron adivinar (vacía). El código toma el primer valor con forma de fecha de cada fila. |
+| `info_borrado_torneo(p_id)`, `borrar_torneo(p_id)` | existen; con anon: `permission denied` (bien). Lo que devuelve `info_borrado_torneo` no se pudo leer: el código lo muestra de forma genérica (cada clave numérica con su nombre). |
+
+**Supuestos** (centralizados en `lib/horarios/esquema.ts`, fáciles de corregir):
+- `dia_semana`: 0 = domingo … 6 = sábado (como `extract(dow)` de Postgres).
+- `frecuencia`: `'semanal'` (todas las semanas) y `'quincenal'` (semana por medio).
+- La vista previa de horarios del panel compara el día que devuelve `jornadas_entre`
+  con el elegido y avisa si no coinciden (eso delataría que el supuesto está mal).
