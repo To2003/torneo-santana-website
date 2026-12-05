@@ -178,3 +178,8 @@
   .aparecer-entrando, .panel-entrar { animation: none }
   html { scroll-behavior: auto }
 }
+
+/* Tablas de posiciones: la fila que se toca o se enfoca queda marcada (en el
+   celular ayuda a no perder el renglón al deslizar la tabla) */
+.fila-tabla:focus-within > td,
+.fila-tabla:active > td { background-color: #fff4d6 !important }

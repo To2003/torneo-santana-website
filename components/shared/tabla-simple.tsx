@@ -123,7 +123,7 @@ export function TablaSimple({ titulo, posiciones, corte, variante }: TablaSimple
                   <tr
                     key={pos.equipo.id}
                     className={cn(
-                      'group border-b border-slate-100 last:border-0',
+                      'fila-tabla group border-b border-slate-100 last:border-0',
                       podio.fondo,
                       ultimoClasificado && 'border-b-2 border-dashed border-b-[#f5a623]/60'
                     )}
