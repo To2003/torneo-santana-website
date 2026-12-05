@@ -15,7 +15,8 @@ cobra, y cómo lo ve cada uno.
 - Todo grabado con Playwright desde `scripts/video/` (nunca a mano). Panel y
   página del equipo: **vistas previas con datos de ejemplo** (no hay sesión de
   admin ni links reales). Nada de CBU, tokens ni plata real en pantalla.
-- Música: `docs/video/musica.mp3` con fade si existe (ver `LEEME.md`).
+- Sonido: música original sintetizada (`scripts/video/sonido.py`), una por parte,
+  y efectos sincronizados con cada clic, cartel, tipeo y placa (ver `LEEME.md`).
 
 ## Apertura (6 s)
 

@@ -142,6 +142,10 @@ class Escena {
     await this.context.addInitScript(capaVideo, opciones)
     if (!this.popup) await this.context.addInitScript(() => { try { localStorage.setItem('torneo-santana-popup-sponsor', String(Date.now())) } catch {} })
     this.page = await this.context.newPage()
+    // La grabación arranca con la página: v0 es el segundo 0 del .webm en el
+    // reloj de la escena (sirve para poner los sonidos en su lugar)
+    this.v0 = (Date.now() - this.t0) / 1000
+    this.eventos = []
     this.page.setDefaultTimeout(20000)
     return this
   }
@@ -178,11 +182,39 @@ class Escena {
     await this.app.waitForTimeout(300)
   }
 
+  // Marca de sincronía: un cuadrado magenta arriba a la izquierda durante
+  // ~0,15 s (en el top layer, arriba de cualquier diálogo). montar.cjs lo busca
+  // en el .webm para saber a qué segundo del video corresponde el reloj de la
+  // escena (Playwright empieza a grabar con el primer cuadro pintado, así que
+  // el .webm no arranca cuando se abre la página). Se corta del video.
+  async marca() {
+    await this.page.evaluate(() => new Promise(res => {
+      const m = document.createElement('div')
+      m.setAttribute('popover', 'manual')
+      m.style.cssText = 'position:fixed;inset:auto;left:0;top:0;margin:0;padding:0;border:0;width:24px;height:24px;background:#ff00ff;z-index:2147483647'
+      document.documentElement.appendChild(m)
+      m.showPopover()
+      requestAnimationFrame(() => requestAnimationFrame(() => { res(); setTimeout(() => m.remove(), 150) }))
+    }))
+    return (Date.now() - this.t0) / 1000
+  }
+
   // A partir de acá se ve: se marca el comienzo útil del clip
-  listo() { this.inicio = (Date.now() - this.t0) / 1000 }
+  async listo() {
+    this.marcaInicio = await this.marca()
+    await this.page.waitForTimeout(220)
+    this.inicio = (Date.now() - this.t0) / 1000
+  }
+
+  // Marca un momento para el sonido (clic, cartel, tipeo, scroll, éxito…).
+  // `en` corre la marca unos segundos (para los avisos que aparecen después).
+  evento(tipo, extra = {}, en = 0) {
+    this.eventos.push({ t: +((Date.now() - this.t0) / 1000 + en).toFixed(3), tipo, ...extra })
+  }
 
   // Cartel con el texto de la escena (lado: 'derecha' en el celular)
   async cartel(texto, ms = 2600) {
+    this.evento('cartel')
     await this.page.evaluate(({ t, l }) => window.__video.cartel(t, l), { t: texto, l: this.movil ? 'derecha' : this.panel ? 'panel' : '' })
     if (ms) await this.pausa(ms)
   }
@@ -211,10 +243,13 @@ class Escena {
     this.x = x; this.y = y
   }
 
-  async clic(locator, { pausa = 700 } = {}) {
+  // sonido: 'exito' (se guardó) o 'rechazo', medio segundo después del clic
+  async clic(locator, { pausa = 700, sonido } = {}) {
     const { x, y } = await this.centro(locator)
     await this.moverA(x, y)
     await this.page.waitForTimeout(180)
+    this.evento('clic')
+    if (sonido) this.evento(sonido, {}, 0.45)
     await this.page.evaluate(({ a, b }) => window.__video.clic(a, b), { a: x, b: y })
     await locator.click()
     await this.page.waitForTimeout(pausa)
@@ -224,7 +259,9 @@ class Escena {
   async escribir(locator, texto, { borrar = true, retardo = 75 } = {}) {
     await this.clic(locator, { pausa: 200 })
     if (borrar) await locator.fill('')
+    const desde = (Date.now() - this.t0) / 1000
     await locator.pressSequentially(texto, { delay: retardo })
+    this.evento('tipeo', { desde: +desde.toFixed(3), n: texto.length })
     await this.page.waitForTimeout(400)
   }
 
@@ -237,6 +274,7 @@ class Escena {
   // Scroll suave del contenido (en el celular, dentro del teléfono)
   async bajar(px, ms = 1200) {
     const objetivo = this.movil ? this.app : this.page
+    if (px) this.evento('scroll', { dur: ms / 1000 })
     await objetivo.evaluate(({ px, ms }) => new Promise(res => {
       const desde = window.scrollY, t0 = performance.now()
       const paso = t => {
@@ -251,6 +289,8 @@ class Escena {
   async arriba() { await (this.movil ? this.app : this.page).evaluate(() => window.scrollTo(0, 0)) }
 
   async cerrar() {
+    this.marcaFin = await this.marca()
+    await this.page.waitForTimeout(400)
     const video = this.page.video()
     await this.context.close()
     const origen = await video.path()
@@ -258,18 +298,21 @@ class Escena {
     fs.renameSync(origen, destino)
     fs.rmSync(this.tmp, { recursive: true, force: true })
     const fin = (Date.now() - this.t0) / 1000
-    fs.writeFileSync(path.join(DIR_CLIPS, `${this.nombre}.json`), JSON.stringify({ inicio: this.inicio ?? 0, fin }, null, 2))
+    fs.writeFileSync(path.join(DIR_CLIPS, `${this.nombre}.json`), JSON.stringify({ inicio: this.inicio ?? 0, fin: this.marcaFin ?? fin, v0: this.v0,
+      marcaInicio: this.marcaInicio, marcaFin: this.marcaFin, eventos: this.eventos }, null, 2))
     return destino
   }
 }
 
 // Placa animada: se arma sobre una página del sitio (ya trae Barlow e Inter)
-async function placa(browser, nombre, html, segundos) {
+// variante (para el sonido): 'titulo' o 'cierre' (con la cantidad de pasos)
+async function placa(browser, nombre, html, segundos, variante = { tipo: 'titulo' }) {
   const e = await new Escena(nombre).abrir(browser)
   await e.page.goto(BASE + '/no-existe', { waitUntil: 'networkidle' })
   await e.page.evaluate(h => { document.body.innerHTML = h; document.body.style.zoom = '1' }, html)
   await e.page.waitForTimeout(150)
-  e.listo()
+  await e.listo()
+  e.evento('placa', { variante: variante.tipo, pasos: variante.pasos })
   await e.page.evaluate(() => document.body.classList.add('v-anima'))
   await e.pausa(segundos * 1000)
   return e.cerrar()

@@ -47,25 +47,40 @@ Usa el `ffmpeg` del sistema. Si no está, se puede usar `ffmpeg-static` instalad
 en una carpeta aparte (no como dependencia del sitio) y pasarlo por variable:
 `FFMPEG=/ruta/a/ffmpeg FFPROBE=/ruta/a/ffprobe node scripts/video/montar.cjs`.
 
-## Música
+## Sonido
 
-El video se entregó **sin música**: no había un tema con licencia para usar.
-Para sumarla, poné el archivo en `docs/video/musica.mp3` y volvé a correr
-`node scripts/video/montar.cjs` (la agrega sola, a volumen bajo, con fundido
-de entrada de 2 s y de salida de 3 s, a todos los archivos).
+La banda de sonido la hace `scripts/video/sonido.py` (Python 3 + numpy, nada
+más) y `montar.cjs` la llama sola. Es **original, sintetizada desde cero**: no
+usa samples ni temas de nadie, así que no hay problema de derechos en
+WhatsApp, Instagram o YouTube.
 
-O, sobre un video ya terminado, con este comando (cambiá `ENTRADA`, y `284`
-por la duración en segundos del video menos 3):
+- **Música de fondo**, estilo transmisión deportiva: La menor (Am–F–C–G),
+  114,3 BPM. Ese tempo hace que los 8 pasos del cierre, que se encienden cada
+  1,05 s, caigan justo en el compás. Cada parte arranca con un golpe justo
+  cuando sube el título de su placa:
+  - apertura y parte A: arriba, con la batería completa
+  - parte B (el panel, mucho para leer): más liviana y más baja
+  - parte C: intermedia
+  - cierre: crece con cada paso, se corta y remata con "Torneo Santana"
+- **Efectos**, en el momento exacto en que pasa cada cosa: clic suave en cada
+  clic del cursor, teclas al escribir, un soplido cuando entra un cartel,
+  aire en los scrolls, la franja y el golpe de cada placa, dos notas que suben
+  cuando algo se guarda (o bajan cuando se rechaza), la burbuja del mensaje y
+  una nota por cada paso del cierre.
 
-```bash
-ffmpeg -i ENTRADA.mp4 -stream_loop -1 -i docs/video/musica.mp3 -filter_complex "[1:a]volume=0.18,afade=t=in:st=0:d=2,afade=t=out:st=284:d=3[m]" -map 0:v -map "[m]" -c:v copy -c:a aac -b:a 160k -shortest -movflags +faststart SALIDA-con-musica.mp4
-```
+Para que los sonidos caigan en su lugar, cada escena anota sus eventos
+(`Escena.evento` en `lib.cjs`) y muestra un cuadradito magenta al empezar y
+al terminar (`Escena.marca`). `montar.cjs` lo busca en el `.webm`, porque
+Playwright empieza a grabar con el primer cuadro pintado y no cuando se abre
+la página, y con eso pasa los eventos al tiempo del video. Los cuadraditos
+quedan afuera del corte. La línea de tiempo queda en
+`entregables/video/clips/normalizados/linea.json`.
 
-La duración se ve con:
+Para retocar el sonido sin regrabar, cambiá `sonido.py` y volvé a correr
+`node scripts/video/montar.cjs`.
 
-```bash
-ffprobe -v error -show_entries format=duration -of csv=p=0 ENTRADA.mp4
-```
+### Con un tema propio
 
-Usá solo música con licencia libre o comprada (por ejemplo, la biblioteca de
-audio de YouTube); si no, WhatsApp, Instagram o YouTube pueden silenciar el video.
+Si ponés un tema con licencia en `docs/video/musica.mp3`, `montar.cjs` lo usa
+de fondo en lugar de la música sintetizada (volumen bajo, fundido de 2 s al
+entrar y de 3 s al salir) y deja los efectos.
