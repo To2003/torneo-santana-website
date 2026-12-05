@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Instagram, MessageCircle, Users, Calendar, Star, AlertTriangle } from 'lucide-react'
-import { getEquipoBySlug, getEquipos, getPartidosEquipo, getPlantelConEstadisticas } from '@/lib/google-sheets'
+import { getEquipoBySlug, getEquipos, getPartidosEquipo, getPlantelConEstadisticas } from '@/lib/datos'
 import { TeamAvatar } from '@/components/shared/team-avatar'
 import type { Metadata } from 'next'
 

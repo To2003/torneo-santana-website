@@ -4,7 +4,7 @@ import {
   getTablaPosicionesPorTorneo,
   getHabilitacionTorneos,
   getLlaves
-} from '@/lib/google-sheets'
+} from '@/lib/datos'
 
 export const metadata = {
   title: 'Tablas | Torneo Santana',

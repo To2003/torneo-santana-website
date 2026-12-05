@@ -15,7 +15,7 @@ import {
   getEquipos,
   getInstagramPosts,
   getSanciones
-} from '@/lib/google-sheets'
+} from '@/lib/datos'
 
 // Datos de respaldo oficiales por si el Sheets falla, viene vacío o está desactualizado
 const configRespaldo = {

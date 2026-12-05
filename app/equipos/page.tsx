@@ -1,5 +1,5 @@
 import { EquipoGrid } from '@/components/equipos/equipo-grid'
-import { getEquipos } from '@/lib/google-sheets'
+import { getEquipos } from '@/lib/datos'
 
 export const metadata = {
   title: 'Equipos | Torneo Santana',

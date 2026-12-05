@@ -1,5 +1,5 @@
 import { FechaSection } from '@/components/fixture/fecha-section'
-import { getTodosLosPartidos, getEquipos, getEquipoLibre, getLinkVideoFecha } from '@/lib/google-sheets'
+import { getTodosLosPartidos, getEquipos, getEquipoLibre, getLinkVideoFecha } from '@/lib/datos'
 
 export const metadata = {
   title: 'Fixture | Torneo Santana',

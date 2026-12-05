@@ -1,5 +1,5 @@
 import { ShoppingBag } from 'lucide-react'
-import { getProductos, getEstadoTienda } from '@/lib/google-sheets'
+import { getProductos, getEstadoTienda } from '@/lib/datos'
 import { TiendaCatalogo } from '@/components/tienda/tienda-catalogo'
 
 export const metadata = {
