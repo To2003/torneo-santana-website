@@ -16,11 +16,12 @@ export function Cinta({ etiqueta, items }: { etiqueta: string; items: ItemCinta[
   useEffect(() => {
     function medir() {
       if (!pista.current || !riel.current) return
-      pista.current.style.setProperty('--cinta-lb', `${(lb.current?.offsetWidth ?? 140) + 12}px`)
+      const anchoEtiqueta = (lb.current?.offsetWidth ?? 140) + 12
+      pista.current.style.setProperty('--cinta-lb', `${anchoEtiqueta}px`)
       const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       // Ancho de una sola copia (con marquesina, el riel tiene dos)
       const ancho = riel.current.scrollWidth / (riel.current.dataset.copias === '2' ? 2 : 1)
-      const sobra = ancho > pista.current.clientWidth
+      const sobra = ancho > pista.current.clientWidth - anchoEtiqueta
       setCorre(sobra && !reducido)
       // ~60 px por segundo: se puede leer
       pista.current.style.setProperty('--cinta-dur', `${Math.max(20, ancho / 60)}s`)
