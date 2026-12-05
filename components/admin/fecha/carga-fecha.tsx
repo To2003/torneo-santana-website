@@ -111,7 +111,7 @@ function Fecha({ fecha, fechas, partidos, equipos, plantel, extras, soloLectura,
     >
       <p className="hint">
         {cerrada
-          ? 'Esta fecha está cerrada. Para corregir un resultado tocá "Corregir" en ese partido.'
+          ? 'Esta fecha está cerrada. Para corregir un resultado tocá “Corregir” en ese partido.'
           : 'Cada partido se guarda solo cuando completás los sets. El MVP sale del plantel de los dos equipos que jugaron.'}
       </p>
 

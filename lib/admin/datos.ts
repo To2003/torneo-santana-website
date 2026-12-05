@@ -197,3 +197,76 @@ export async function getCargaFecha(sb: SupabaseClient, torneoId?: number, numer
     tabla: datos<FilaTabla[]>(tablaRes, 'la tabla'),
   }
 }
+
+// --- Pantalla de torneos ------------------------------------------------------------
+
+export interface InscripcionAdmin {
+  id: number
+  torneo_id: number
+  equipo_id: number
+  zona: string
+}
+
+export interface FechaResumen {
+  id: number
+  torneo_id: number
+  numero: number
+  fase: string | null
+  estado: string | null
+}
+
+export interface PartidoResumen {
+  id: number
+  fecha_id: number
+  horario: string | null
+  local_id: number
+  visitante_id: number | null
+  sets_local: number | null
+  orden: number | null
+}
+
+export interface PalmaresAdmin {
+  id: number
+  torneo_id: number
+  equipo_id: number
+  puesto: number
+}
+
+export interface PosicionResumen {
+  torneo_id: number
+  zona: string
+  equipo_id: number
+  posicion: number
+  pts: number
+}
+
+export interface PantallaTorneos {
+  torneos: TorneoAdmin[]
+  equipos: EquipoAdmin[]
+  inscripciones: InscripcionAdmin[]
+  fechas: FechaResumen[]
+  partidos: PartidoResumen[]
+  palmares: PalmaresAdmin[]
+  posiciones: PosicionResumen[]
+}
+
+export async function getPantallaTorneos(sb: SupabaseClient): Promise<PantallaTorneos> {
+  const [torneos, equipos, insc, fechas, partidos, palmares, posiciones] = await Promise.all([
+    getTorneos(sb),
+    getEquiposAdmin(sb),
+    sb.from('inscripciones').select('id, torneo_id, equipo_id, zona').order('zona').order('id'),
+    sb.from('fechas').select('id, torneo_id, numero, fase, estado').order('numero'),
+    sb.from('partidos').select('id, fecha_id, horario, local_id, visitante_id, sets_local, orden').order('orden').order('id'),
+    sb.from('palmares').select('id, torneo_id, equipo_id, puesto').order('puesto'),
+    sb.from('v_posiciones').select('torneo_id, zona, equipo_id, posicion, pts').order('zona').order('posicion'),
+  ])
+  return {
+    torneos,
+    equipos,
+    inscripciones: datos<InscripcionAdmin[]>(insc, 'las inscripciones'),
+    fechas: datos<FechaResumen[]>(fechas, 'las fechas'),
+    partidos: datos<PartidoResumen[]>(partidos, 'los partidos'),
+    palmares: datos<PalmaresAdmin[]>(palmares, 'el palmarés'),
+    posiciones: datos<PosicionResumen[]>(posiciones, 'las posiciones'),
+  }
+}

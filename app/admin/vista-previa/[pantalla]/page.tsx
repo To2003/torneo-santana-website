@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
 import { Shell } from '@/components/admin/shell'
 import { createPublicClient } from '@/lib/supabase/server'
-import { getCargaFecha } from '@/lib/admin/datos'
+import { getCargaFecha, getPantallaTorneos } from '@/lib/admin/datos'
 import { CargaFechaPantalla } from '@/components/admin/fecha/carga-fecha'
+import { TorneosPantalla } from '@/components/admin/torneos/torneos-pantalla'
 
 // VISTA PREVIA LOCAL del panel, para revisar pantallas sin una sesión de admin.
 // - Solo existe si el servidor corre con ADMIN_VISTA_PREVIA=1 (en Vercel no
@@ -22,6 +23,8 @@ export default async function VistaPrevia({ params, searchParams }: {
   if (pantalla === 'fecha') {
     const datos = await getCargaFecha(sb, sp.torneo ? Number(sp.torneo) : undefined, sp.fecha ? Number(sp.fecha) : undefined)
     contenido = <CargaFechaPantalla {...datos} soloLectura rutaBase="/admin/vista-previa/fecha" />
+  } else if (pantalla === 'torneos') {
+    contenido = <TorneosPantalla {...await getPantallaTorneos(sb)} soloLectura />
   } else {
     notFound()
   }

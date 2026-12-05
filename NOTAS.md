@@ -4,14 +4,24 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F3 · Torneos y generador de fixture.
+F4 · Equipos, lista de buena fe y sanciones.
 
 ## Próximo paso
-F3: pantalla /admin/torneos (ABM, inscripciones, armar copas, generar fixture
-con vista previa editable, palmarés). `lib/fixture/generar.ts` ya está con tests.
+F4: /admin/equipos (ABM + escudo a Storage con compresión en el cliente),
+/admin/jugadores (lista de buena fe, regla de zonas, búsqueda sin acentos) y
+/admin/sanciones.
 
 ## Hecho
-- F3 (parcial) ✔ `lib/fixture/generar.ts`: liga (círculo + fantasma, localía de
+- F3 ✔ /admin/torneos: lista por grupo con interruptores "se está jugando" y
+  "visible"; formulario con todos los campos (grupo existente o nuevo, orden,
+  "¿arrastra los puntos de qué torneo?" con aviso si queda vacío, puntaje
+  6/4/2/1 precargado); inscripciones (sumar, cambiar zona, quitar, crear equipo
+  ahí mismo); armar copas desde la clasificación (N por zona, previsualización,
+  copia de plantel); fixture: editar el actual (horario, ⇄ localía, mover de
+  fecha, agregar/quitar partido y fecha) o generar liga/copa/playoff con vista
+  previa editable y confirmación escribiendo el nombre si reemplaza; campeones
+  (palmarés). Verificado en la vista previa (no guarda). **No probado guardando.**
+- F3 (generador) ✔ `lib/fixture/generar.ts`: liga (círculo + fantasma, localía de
   Berger), liga por zonas, copa cruzada (fantasmas si las zonas difieren),
   primera ronda de playoff (orden de llave de lib/llaves.ts) y horarios por
   defecto. 23 tests: pares una vez, nadie dos veces por fecha, libre parejo,
@@ -46,6 +56,20 @@ con vista previa editable, palmarés). `lib/fixture/generar.ts` ya está con tes
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- Las copas se inscriben con zona "-" (así están las de 2026 en inscripciones y
+  plantel). El spec dice "conservando la zona", pero v_posiciones arma una tabla
+  por zona y la copa partida en dos estaría mal. La zona de cada equipo para el
+  fixture de copa (solo cruces contra la otra zona) se toma de la clasificación
+  de la que hereda.
+- Las zonas no tienen columna propia en `torneos`: se definen al inscribir cada
+  equipo (texto libre, "-" sin zonas).
+- Playoff: el generador arma la primera ronda; las siguientes se agregan a mano
+  en el mismo editor cuando se conocen los ganadores (la llave del sitio ya
+  reconoce los partidos por los dos equipos).
+- "Guardar en una sola operación": supabase-js no tiene transacciones; si falla a
+  mitad, se borran las fechas recién creadas.
+- Horarios como texto "14:00" (no `type=time`, que en algunos celulares muestra
+  AM/PM y se corta).
 - Vista previa local del panel: `/admin/vista-previa/<pantalla>` solo responde si
   el servidor corre con `ADMIN_VISTA_PREVIA=1` (en Vercel no existe: 404). Lee
   con la clave anon y no guarda nada. Sirve para revisar pantallas sin sesión.
