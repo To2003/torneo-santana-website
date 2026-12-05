@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ICONOS, paginasPara } from '@/lib/admin/paginas'
 import type { Rol } from '@/lib/admin/servidor'
 import { cerrarSesion } from '@/app/admin/acciones-sesion'
@@ -12,6 +12,12 @@ export function Shell({ rol, nombre, children }: { rol: Rol; nombre: string; chi
   const pathname = usePathname()
   const paginas = paginasPara(rol)
   const actual = (ruta: string) => (pathname === ruta || pathname.startsWith(ruta + '/') ? 'page' : undefined)
+
+  // En el celular la barra de abajo se desliza: la sección actual queda a la vista
+  const barra = useRef<HTMLElement>(null)
+  useEffect(() => {
+    barra.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [pathname])
 
   const enlace = (p: (typeof paginas)[number]) => (
     <Link key={p.ruta} href={p.ruta} aria-current={actual(p.ruta)}>
@@ -40,7 +46,7 @@ export function Shell({ rol, nombre, children }: { rol: Rol; nombre: string; chi
         </aside>
         <div className="main">{children}</div>
       </div>
-      <nav className="mobnav" aria-label="Menú del panel">
+      <nav className="mobnav" aria-label="Menú del panel" ref={barra}>
         {paginas.map(p => <Link key={p.ruta} href={p.ruta} aria-current={actual(p.ruta)}>{p.titulo}</Link>)}
         <form action={cerrarSesion} style={{ display: 'contents' }}>
           <button type="submit" style={{ background: 'none', border: 0, color: '#C3D4E2', fontSize: 12.5, padding: '10px 12px', minHeight: 44 }}>Salir</button>

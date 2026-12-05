@@ -205,7 +205,7 @@ function FormTorneo({ torneo, torneos, onCerrar, onGuardar }: {
 function Inscripciones({ torneo, equipos, inscripciones, correr, onCerrar }: PantallaTorneos & { torneo: TorneoAdmin; correr: Correr; onCerrar: () => void }) {
   const delTorneo = inscripciones.filter(i => i.torneo_id === torneo.id)
   const zonas = [...new Set(delTorneo.map(i => i.zona))]
-  const disponibles = equipos.filter(e => !delTorneo.some(i => i.equipo_id === e.id))
+  const disponibles = equipos.filter(e => e.activo && !delTorneo.some(i => i.equipo_id === e.id))
   const [equipoId, setEquipoId] = useState<number | ''>('')
   const [zona, setZona] = useState(zonas[0] ?? '-')
   const [nuevo, setNuevo] = useState({ nombre: '', color: '#2F6F8F' })

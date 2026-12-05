@@ -1,16 +1,13 @@
-import { Encabezado } from '@/components/admin/shell'
 import { exigirRol } from '@/lib/admin/servidor'
+import { getPantallaPlantel } from '@/lib/admin/datos'
+import { createSessionClient } from '@/lib/supabase/sesion'
+import { JugadoresPantalla } from '@/components/admin/jugadores/jugadores-pantalla'
 
 export const metadata = { title: 'Lista de buena fe · Panel' }
 
-export default async function Pagina() {
+export default async function Pagina({ searchParams }: { searchParams: Promise<{ torneo?: string }> }) {
   await exigirRol('admin')
-  return (
-    <>
-      <Encabezado titulo="Lista de buena fe" />
-      <div className="wrap">
-        <div className="card"><div className="body"><p className="hint" style={{ margin: 0 }}>Esta pantalla todavía no está lista.</p></div></div>
-      </div>
-    </>
-  )
+  const { torneo } = await searchParams
+  const datos = await getPantallaPlantel(await createSessionClient(), torneo ? Number(torneo) : undefined)
+  return <JugadoresPantalla key={datos.torneo?.id ?? 0} {...datos} />
 }

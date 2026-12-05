@@ -270,3 +270,76 @@ export async function getPantallaTorneos(sb: SupabaseClient): Promise<PantallaTo
     posiciones: datos<PosicionResumen[]>(posiciones, 'las posiciones'),
   }
 }
+
+// --- Equipos, lista de buena fe y sanciones --------------------------------------
+
+export interface JugadorAdmin {
+  id: number
+  nombre: string
+  apodo: string | null
+  numero: number | null
+  activo: boolean
+  mvps: number
+  sanciones: number
+}
+
+export interface PlantelFila {
+  id: number
+  torneo_id: number
+  equipo_id: number
+  zona: string
+  jugador_id: number
+}
+
+export interface PantallaPlantel {
+  torneos: TorneoAdmin[]
+  torneo: TorneoAdmin | null
+  equipos: EquipoAdmin[]
+  inscripciones: InscripcionAdmin[] // del torneo elegido
+  plantel: PlantelFila[] // del torneo elegido
+  jugadores: JugadorAdmin[]
+}
+
+// Equipos y lista de buena fe comparten datos: el plantel es por torneo
+export async function getPantallaPlantel(sb: SupabaseClient, torneoId?: number): Promise<PantallaPlantel> {
+  const torneos = await getTorneos(sb)
+  const torneo = torneoPorDefecto(torneos, torneoId) ?? null
+  const [equipos, jugadoresRes, contadoresRes, inscRes, plantelRes] = await Promise.all([
+    getEquiposAdmin(sb),
+    sb.from('jugadores').select('id, nombre, apodo, numero, activo').order('nombre'),
+    sb.from('v_jugadores').select('id, mvps, sanciones'),
+    torneo ? sb.from('inscripciones').select('id, torneo_id, equipo_id, zona').eq('torneo_id', torneo.id) : Promise.resolve({ data: [], error: null }),
+    torneo ? sb.from('plantel').select('id, torneo_id, equipo_id, zona, jugador_id').eq('torneo_id', torneo.id).order('id') : Promise.resolve({ data: [], error: null }),
+  ])
+  const contadores = new Map(datos<{ id: number; mvps: number; sanciones: number }[]>(contadoresRes, 'v_jugadores').map(c => [c.id, c]))
+  const jugadores = datos<Omit<JugadorAdmin, 'mvps' | 'sanciones'>[]>(jugadoresRes, 'los jugadores')
+    .map(j => ({ ...j, mvps: contadores.get(j.id)?.mvps ?? 0, sanciones: contadores.get(j.id)?.sanciones ?? 0 }))
+  return {
+    torneos, torneo, equipos, jugadores,
+    inscripciones: datos<InscripcionAdmin[]>(inscRes, 'las inscripciones'),
+    plantel: datos<PlantelFila[]>(plantelRes, 'el plantel'),
+  }
+}
+
+export interface SancionAdmin {
+  id: number
+  torneo_id: number
+  equipo_id: number
+  jugador_id: number | null
+  causa: string | null
+  puntos: number | null
+  fechas_susp: number | null
+  creada_en: string
+}
+
+export interface PantallaSanciones extends PantallaPlantel {
+  sanciones: SancionAdmin[]
+}
+
+export async function getPantallaSanciones(sb: SupabaseClient, torneoId?: number): Promise<PantallaSanciones> {
+  const [base, sancionesRes] = await Promise.all([
+    getPantallaPlantel(sb, torneoId),
+    sb.from('sanciones').select('id, torneo_id, equipo_id, jugador_id, causa, puntos, fechas_susp, creada_en').order('creada_en', { ascending: false }),
+  ])
+  return { ...base, sanciones: datos<SancionAdmin[]>(sancionesRes, 'las sanciones') }
+}

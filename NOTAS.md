@@ -4,14 +4,23 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F4 · Equipos, lista de buena fe y sanciones.
+F5 · Plata: cargos, comprobantes y la página del capitán.
 
 ## Próximo paso
-F4: /admin/equipos (ABM + escudo a Storage con compresión en el cliente),
-/admin/jugadores (lista de buena fe, regla de zonas, búsqueda sin acentos) y
-/admin/sanciones.
+F5: página del capitán `/equipo/[token]` (cuenta_por_token, comprobantes_por_token,
+datos_pago_por_token, subir comprobante a `comprobantes/<token>/<uuid>.<ext>` +
+registrar_comprobante) y después /admin/pagos (resumen v_deuda_equipos, bandeja,
+registrar pago, generar cargos, conceptos, links, datos de pago, gastos, inventario).
 
 ## Hecho
+- F4 ✔ Equipos (grilla por zona del torneo elegido, alta/edición, color, activo,
+  escudo comprimido a 600 px y subido a `escudos/` guardando la ruta), lista de
+  buena fe (por torneo, búsqueda sin acentos, "+ equipo" solo con zonas libres,
+  "Ya está en X, que es de la misma zona" antes de insertar y también si la base
+  lo frena, quitar con confirmación, alta y edición de jugador, contadores de
+  v_jugadores) y sanciones (equipo, jugador opcional, causa, puntos, fechas, aviso
+  de la copa que arrastra; quitar con confirmación). 7 tests más (imágenes y
+  búsqueda). Verificado en la vista previa. **No probado guardando ni subiendo.**
 - F3 ✔ /admin/torneos: lista por grupo con interruptores "se está jugando" y
   "visible"; formulario con todos los campos (grupo existente o nuevo, orden,
   "¿arrastra los puntos de qué torneo?" con aviso si queda vacío, puntaje

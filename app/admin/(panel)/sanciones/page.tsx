@@ -1,16 +1,13 @@
-import { Encabezado } from '@/components/admin/shell'
 import { exigirRol } from '@/lib/admin/servidor'
+import { getPantallaSanciones } from '@/lib/admin/datos'
+import { createSessionClient } from '@/lib/supabase/sesion'
+import { SancionesPantalla } from '@/components/admin/sanciones/sanciones-pantalla'
 
 export const metadata = { title: 'Sanciones · Panel' }
 
-export default async function Pagina() {
+export default async function Pagina({ searchParams }: { searchParams: Promise<{ torneo?: string }> }) {
   await exigirRol('admin')
-  return (
-    <>
-      <Encabezado titulo="Sanciones" />
-      <div className="wrap">
-        <div className="card"><div className="body"><p className="hint" style={{ margin: 0 }}>Esta pantalla todavía no está lista.</p></div></div>
-      </div>
-    </>
-  )
+  const { torneo } = await searchParams
+  const datos = await getPantallaSanciones(await createSessionClient(), torneo ? Number(torneo) : undefined)
+  return <SancionesPantalla key={datos.torneo?.id ?? 0} {...datos} />
 }

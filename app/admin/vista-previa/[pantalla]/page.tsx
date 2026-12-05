@@ -1,9 +1,12 @@
 import { notFound } from 'next/navigation'
 import { Shell } from '@/components/admin/shell'
 import { createPublicClient } from '@/lib/supabase/server'
-import { getCargaFecha, getPantallaTorneos } from '@/lib/admin/datos'
+import { getCargaFecha, getPantallaPlantel, getPantallaSanciones, getPantallaTorneos } from '@/lib/admin/datos'
 import { CargaFechaPantalla } from '@/components/admin/fecha/carga-fecha'
 import { TorneosPantalla } from '@/components/admin/torneos/torneos-pantalla'
+import { EquiposPantalla } from '@/components/admin/equipos/equipos-pantalla'
+import { JugadoresPantalla } from '@/components/admin/jugadores/jugadores-pantalla'
+import { SancionesPantalla } from '@/components/admin/sanciones/sanciones-pantalla'
 
 // VISTA PREVIA LOCAL del panel, para revisar pantallas sin una sesión de admin.
 // - Solo existe si el servidor corre con ADMIN_VISTA_PREVIA=1 (en Vercel no
@@ -25,6 +28,15 @@ export default async function VistaPrevia({ params, searchParams }: {
     contenido = <CargaFechaPantalla {...datos} soloLectura rutaBase="/admin/vista-previa/fecha" />
   } else if (pantalla === 'torneos') {
     contenido = <TorneosPantalla {...await getPantallaTorneos(sb)} soloLectura />
+  } else if (pantalla === 'equipos' || pantalla === 'jugadores') {
+    const datos = await getPantallaPlantel(sb, sp.torneo ? Number(sp.torneo) : undefined)
+    const ruta = `/admin/vista-previa/${pantalla}`
+    contenido = pantalla === 'equipos'
+      ? <EquiposPantalla key={datos.torneo?.id} {...datos} soloLectura rutaBase={ruta} />
+      : <JugadoresPantalla key={datos.torneo?.id} {...datos} soloLectura rutaBase={ruta} />
+  } else if (pantalla === 'sanciones') {
+    const datos = await getPantallaSanciones(sb, sp.torneo ? Number(sp.torneo) : undefined)
+    contenido = <SancionesPantalla key={datos.torneo?.id} {...datos} soloLectura rutaBase="/admin/vista-previa/sanciones" />
   } else {
     notFound()
   }
