@@ -78,6 +78,13 @@ async function getTorneoClasificacion(): Promise<TorneoFila | null> {
   return torneos.find(t => t.hereda_de === null) ?? null
 }
 
+// Las copas del grupo: los torneos que heredan puntos de otro, por `orden`.
+// En la liga mixta la primera es la de Oro y la segunda la de Plata.
+async function getTorneosCopa(): Promise<TorneoFila[]> {
+  const torneos = await getTorneosDelGrupoVisible()
+  return torneos.filter(t => t.hereda_de !== null)
+}
+
 // --- Equipos ----------------------------------------------------------------
 
 interface EquipoFila {
@@ -172,4 +179,29 @@ export async function getTablaPosicionesPorGrupo(grupo: '1' | '2'): Promise<Posi
   ])
 
   return sinError<PosicionFila[]>(filasRes, 'v_posiciones').map(f => aPosicion(f, equipos))
+}
+
+// Tabla de un torneo entero (todas sus zonas juntas, como en las copas, que no
+// tienen zona). Incluye el arrastre de la clasificación y las sanciones que
+// viajan con él: los resuelve v_posiciones.
+async function getTablaDeTorneo(torneoId: number): Promise<Posicion[]> {
+  const [filasRes, equipos] = await Promise.all([
+    db()
+      .from('v_posiciones')
+      .select(COLUMNAS_POSICION)
+      .eq('torneo_id', torneoId)
+      .order('posicion'),
+    getEquiposPorId(),
+  ])
+
+  return sinError<PosicionFila[]>(filasRes, 'v_posiciones').map(f => aPosicion(f, equipos))
+}
+
+// Tabla de la Copa de Oro o de Plata del grupo visible. Si esa copa todavía no
+// existe o no está visible, devuelve [] (la página muestra "todavía no hay
+// equipos clasificados").
+export async function getTablaPosicionesPorTorneo(torneo: 'copaDeOro' | 'copaDePlata'): Promise<Posicion[]> {
+  const copas = await getTorneosCopa()
+  const copa = copas[torneo === 'copaDeOro' ? 0 : 1]
+  return copa ? getTablaDeTorneo(copa.id) : []
 }
