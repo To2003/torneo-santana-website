@@ -184,12 +184,18 @@ html:has(.tv) { background: var(--tv-night); color-scheme: dark }
 }
 /* Tira (pie): compacta, logo + nombre, con scroll horizontal */
 .tv-tira { border-top: 1px solid var(--tv-line); padding: 18px 0 }
-.tv-tira .fila { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px }
+/* Solo scroll horizontal (nunca vertical) y sin barra a la vista: con pocos
+   sponsors no hay scroll; con muchos se desliza con el dedo, la rueda o el teclado */
+.tv-tira .fila { display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain }
+.tv-tira .fila::-webkit-scrollbar { display: none }
 .tv-tira a, .tv-tira .item { scroll-snap-align: start; flex: none; display: flex; align-items: center; gap: 10px; background: var(--tv-navy);
-  padding: 8px 16px 8px 8px; min-height: 56px; border: 1px solid var(--tv-line) }
-.tv-tira .logo { width: 64px; height: 40px; background: #fff; display: grid; place-items: center; padding: 3px; flex: none }
-.tv-tira .logo img { width: 100%; height: 100%; object-fit: contain }
-.tv-tira b { font: 800 16px var(--tv-titulos); text-transform: uppercase; white-space: nowrap }
+  padding: 8px 16px 8px 8px; min-height: 64px; border: 1px solid var(--tv-line); max-width: 260px }
+/* Recuadro fijo: el logo entra entero (contain), centrado, sin recortarse ni deformarse */
+.tv-tira .logo { width: 48px; height: 48px; flex: 0 0 48px; background: #fff; padding: 5px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box }
+.tv-tira .logo img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain }
+.tv-tira b { font: 800 16px var(--tv-titulos); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
 /* Pop-up: la misma tarjeta, abajo a la derecha, sin bloquear */
 .tv-popup { position: fixed; right: 24px; bottom: 24px; z-index: 60; width: min(360px, calc(100vw - 32px)); background: #fff; color: var(--tv-night);
   box-shadow: 0 12px 30px rgba(0, 0, 0, .35) }
@@ -438,3 +444,16 @@ html:has(.tv) { background: var(--tv-night); color-scheme: dark }
   font: 800 16px var(--tv-titulos); text-transform: uppercase; min-width: 0 }
 .tv-rotulo-temporada { display: inline-block; margin: 0 0 10px; padding: 4px 14px; background: var(--tv-navy-2); color: var(--tv-ink);
   font: 800 14px var(--tv-titulos); text-transform: uppercase; letter-spacing: .6px; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%) }
+
+/* Pie: tarjeta de quien hizo el sitio, a la derecha, y el copyright abajo */
+.tv-pie .tv-wrap { align-items: center }
+.tv-firma { display: flex; align-items: center; gap: 14px; margin-left: auto; padding: 8px 8px 8px 16px; background: var(--tv-navy);
+  border: 1px solid var(--tv-line); border-left: 4px solid var(--tv-gold) }
+.tv-firma .quien { display: flex; flex-direction: column; line-height: 1.05 }
+.tv-firma .quien small { font: 700 10px var(--tv-texto); letter-spacing: 1.6px; text-transform: uppercase; color: var(--tv-muted) }
+.tv-firma .quien b { font: 900 italic 22px var(--tv-titulos); text-transform: uppercase; color: var(--tv-ink); margin-top: 3px }
+.tv-firma .redes { display: flex; border-left: 1px solid var(--tv-line); padding-left: 6px }
+.tv-firma .redes a { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--tv-muted); transition: color .15s }
+.tv-firma .redes a:hover { color: var(--tv-gold) }
+.tv-copy { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--tv-line); text-align: center; font-size: 13px; color: var(--tv-muted) }
+@media (max-width: 640px) { .tv-firma { margin-left: 0 } }

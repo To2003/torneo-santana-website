@@ -18,6 +18,9 @@ import { TiendaCatalogo } from '@/components/tienda/tienda-catalogo'
 import { SelectorTemporada } from '@/components/tv/selector-temporada'
 import { BloqueArranca } from '@/components/tv/arranca'
 import { getEquipos } from '@/lib/datos'
+import { TiraSponsors } from '@/components/sponsors/sponsors'
+import { Pie } from '@/components/tv/pie'
+import type { Sponsor } from '@/lib/types'
 import { CartProvider } from '@/components/tienda/cart-context'
 import '@/styles/transmision.css'
 import { PlayoffsPantalla } from '@/components/admin/playoffs/playoffs-pantalla'
@@ -94,6 +97,21 @@ export default async function VistaPrevia({ params, searchParams }: {
       admins={[{ user_id: '00000000-0000-0000-0000-000000000000', nombre: 'Admin de ejemplo', rol: 'admin', creado_en: '' }]} />
   } else if (pantalla === 'playoffs') {
     contenido = <PlayoffsPantalla {...await getPantallaPlayoffs(sb)} soloLectura />
+  } else if (pantalla === 'sponsors-tira') {
+    // Tira de sponsors del pie con logos de EJEMPLO cuadrado, apaisado y vertical
+    // (?muchos=1 para probar el deslizamiento), con el pie real abajo
+    const svg = (w: number, h: number, color: string, texto: string) =>
+      `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${color}"/><circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 3}" fill="#fff"/><text x="50%" y="50%" font-family="Arial" font-weight="700" font-size="${Math.min(w, h) / 4}" text-anchor="middle" dominant-baseline="middle" fill="${color}">${texto}</text></svg>`)}`
+    const base: Sponsor[] = [
+      { id: 1, nombre: 'Cuadrado', nivel: 'tira', logo: svg(400, 400, '#c0392b', 'SQ'), link: 'https://ejemplo.com' },
+      { id: 2, nombre: 'Apaisado', nivel: 'tira', logo: svg(900, 200, '#1f6e8c', 'WIDE'), link: 'https://ejemplo.com' },
+      { id: 3, nombre: 'Vertical', nivel: 'tira', logo: svg(200, 700, '#6b3fa0', 'TALL'), link: 'https://ejemplo.com' },
+    ]
+    const sp = (await searchParams) as { muchos?: string }
+    const lista = sp.muchos ? Array.from({ length: 12 }, (_, i) => ({ ...base[i % 3], id: i + 1, nombre: `${base[i % 3].nombre} ${i + 1}` })) : base
+    return (
+      <div className="tv"><main style={{ flex: 1 }} /><TiraSponsors sponsors={lista} /><Pie direccion="Maestro Santana 335, Tigre" /></div>
+    )
   } else if (pantalla === 'temporadas') {
     // Selector de temporada y bloque "Arranca el…" con una temporada de EJEMPLO
     // (Verano 2027 visible, todavía sin partidos), sin el panel alrededor

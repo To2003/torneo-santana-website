@@ -126,7 +126,7 @@ export function TiraSponsors({ sponsors }: { sponsors: Sponsor[] }) {
         <div className="fila">
           {sponsors.map(s => (
             <EnlaceSponsor key={s.id} sponsor={s} lugar="tira" className="item">
-              <span className="logo">{s.logo ? <Image src={s.logo} alt="" width={64} height={40} sizes="64px" /> : null}</span>
+              <span className="logo">{s.logo ? <Image src={s.logo} alt="" width={38} height={38} sizes="38px" /> : <span aria-hidden="true" style={{ font: '900 italic 16px var(--tv-titulos)', color: 'var(--tv-navy)' }}>{iniciales(s.nombre)}</span>}</span>
               <b>{s.nombre}</b>
             </EnlaceSponsor>
           ))}

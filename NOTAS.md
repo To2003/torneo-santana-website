@@ -12,6 +12,21 @@ Toto: QA-TANDA2.md; correr el SQL de `docs/pedidos-sql.md` (permiso para que
 el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
 
 ## Hecho
+- QA: tira de sponsors del pie. El logo se salía del recuadro (el img no tenía
+  límites dentro de un grid de alto automático) y aparecía scroll vertical
+  (overflow-x: auto implica overflow-y: auto). Ahora: recuadro fijo de 48×48,
+  overflow hidden, padding, imagen centrada con contain y max-width/height
+  100%; la fila solo scrollea en horizontal (overflow-y: hidden) y sin barra a
+  la vista; nombres largos con puntos suspensivos. Sin logo, iniciales.
+  `scripts/probar-tira.cjs` (vista previa `/admin/vista-previa/sponsors-tira`
+  con logos cuadrado, apaisado y vertical; `?muchos=1` con 12): en 390 y 1440,
+  todos los recuadros 48×48, ningún logo afuera ni deformado, sin scroll
+  vertical; con 3 sponsors en compu, sin scroll. Capturas
+  `docs/visual/redisenio/tira-sponsors-*.png`.
+- QA: pie. Volvió la tarjeta "WEB DESIGN BY / Tomás Aguilar" con GitHub,
+  LinkedIn y web, con los links exactos del pie anterior al rediseño (sacados
+  de git: `edd518d^:components/layout/footer.tsx`), en estilo Transmisión,
+  a la derecha; y "© <año> Torneo Santana" abajo. Capturas `pie-*.png`.
 - Bug "desaparecieron las tablas de 2026": el sitio elegía el grupo de la
   temporada visible más alta aunque estuviera vacío ("Verano Masculino 2027",
   visible, sin equipos ni fechas). Nueva regla en `lib/temporadas.ts` (pura,
