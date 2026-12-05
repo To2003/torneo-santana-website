@@ -2,22 +2,31 @@ import Link from 'next/link'
 import { EncabezadoPagina } from '@/components/tv/encabezado-pagina'
 import { Escudo } from '@/components/tv/escudo'
 import { Estrellas } from '@/components/shared/estrellas'
-import { getEquipos, getNombreGrupoVisible } from '@/lib/datos'
+import { SelectorTemporada } from '@/components/tv/selector-temporada'
+import { BloqueArranca } from '@/components/tv/arranca'
+import { getArranque, getEquipos, getOpcionesTemporada, getTemporadaDePagina } from '@/lib/datos'
 
 export const metadata = {
   title: 'Equipos | Torneo Santana',
   description: 'Todos los equipos del Torneo Santana de vóley.',
 }
 
-export default async function EquiposPage() {
-  const [equipos, grupo] = await Promise.all([getEquipos(), getNombreGrupoVisible()])
+export default async function EquiposPage({ searchParams }: { searchParams: Promise<{ temporada?: string }> }) {
+  const { temporada: pedida } = await searchParams
+  const [grupo, opciones] = await Promise.all([getTemporadaDePagina(pedida, 'inscripciones'), getOpcionesTemporada()])
+  const opcion = opciones.find(o => o.grupo === grupo)
+  const [equipos, arranque] = await Promise.all([
+    getEquipos(grupo),
+    grupo && (!opcion || opcion.inscripciones === 0) ? getArranque(grupo) : Promise.resolve(null),
+  ])
   const orden = [...equipos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 
   return (
     <>
       <EncabezadoPagina titulo="Equipos" bajada={[grupo, `${equipos.length} equipos`].filter(Boolean).join(' · ')} />
       <div className="tv-wrap" style={{ paddingTop: 30, paddingBottom: 56 }}>
-        {orden.length === 0 ? <p className="tv-vacio">Todavía no hay equipos.</p> : (
+        <SelectorTemporada opciones={opciones} actual={grupo} ruta="/equipos" necesita="inscripciones" />
+        {arranque ? <BloqueArranca arranque={arranque} /> : orden.length === 0 ? <p className="tv-vacio">Todavía no hay equipos.</p> : (
           <ul className="tv-grilla" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {orden.map(e => (
               <li key={e.id}>

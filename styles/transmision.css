@@ -423,3 +423,18 @@ html:has(.tv) { background: var(--tv-night); color-scheme: dark }
 .tv-dialogo button[data-slot="dialog-close"], .tv-dialogo > button:last-child { color: var(--tv-ink) }
 .tv-hoja { background: var(--tv-navy) !important; color: var(--tv-ink) !important; border-color: var(--tv-line) !important }
 .tv-hoja h2 { font-family: var(--tv-titulos); font-weight: 900; font-style: italic; text-transform: uppercase; font-size: 28px }
+
+/* Selector de temporada y bloque "Arranca el…" */
+.tv-temporadas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 18px }
+.tv-temporadas > span { font-size: 13px; margin-right: 4px }
+.tv-temporadas a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; background: var(--tv-navy-2); color: var(--tv-muted);
+  font: 800 16px var(--tv-titulos); text-transform: uppercase; letter-spacing: .5px; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%) }
+.tv-temporadas a:hover { color: var(--tv-ink) }
+.tv-temporadas a[aria-current="page"] { background: var(--tv-orange); color: var(--tv-night) }
+.tv-temporadas small { font: 600 12px var(--tv-texto); text-transform: none; letter-spacing: 0; margin-left: 4px }
+.tv-arranca { background: var(--tv-navy); border: 1px solid var(--tv-line); border-left: 4px solid var(--tv-gold); padding: 22px }
+.tv-inscriptos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px }
+.tv-inscriptos a { display: flex; align-items: center; gap: 10px; background: var(--tv-row); padding: 8px 12px; min-height: 44px;
+  font: 800 16px var(--tv-titulos); text-transform: uppercase; min-width: 0 }
+.tv-rotulo-temporada { display: inline-block; margin: 0 0 10px; padding: 4px 14px; background: var(--tv-navy-2); color: var(--tv-ink);
+  font: 800 14px var(--tv-titulos); text-transform: uppercase; letter-spacing: .6px; clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%) }

@@ -12,6 +12,27 @@ Toto: QA-TANDA2.md; correr el SQL de `docs/pedidos-sql.md` (permiso para que
 el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
 
 ## Hecho
+- Bug "desaparecieron las tablas de 2026": el sitio elegía el grupo de la
+  temporada visible más alta aunque estuviera vacío ("Verano Masculino 2027",
+  visible, sin equipos ni fechas). Nueva regla en `lib/temporadas.ts` (pura,
+  8 tests con los cuatro casos pedidos y más): 1) grupo con algún torneo
+  activo + visible que tenga partidos o inscripciones; 2) si no, el visible
+  más reciente con partidos con resultado; 3) uno visible sin equipos ni
+  fechas nunca por defecto (solo en el selector, con "arranca el …"); 4) lo
+  oculto no aparece (ahora tampoco en el palmarés ni en los cortes de tabla).
+  La capa de datos recibe la temporada como parámetro (`getTemporadas`,
+  `getTemporadaDePagina`, `getArranque`, `getOpcionesTemporada`). Páginas:
+  /tablas, /fixture y /equipos con selector de temporada (`?temporada=…`,
+  ahora se renderizan por pedido) y nunca vacías si hay otra temporada con
+  datos (cada página elige la más reciente que tenga lo que necesita). Si
+  la temporada elegida todavía no tiene nada: bloque "Arranca el <fecha>"
+  con próximas jornadas (jornadas_entre) y equipos inscriptos. Portada: ese
+  bloque arriba y debajo la última temporada con datos, rotulada. La ficha de
+  un equipo muestra su temporada visible más reciente. Se borraron funciones
+  de datos que ya no usaba nadie. En la base de hoy Toto ya había ocultado el
+  Verano 2027 (visible = false): el sitio muestra 2026 y no hay selector (una
+  sola temporada). El caso "visible y vacío" se probó con los tests y la
+  vista previa `/admin/vista-previa/temporadas` (datos de ejemplo).
 - Corrección contra los SQL reales (Toto pasó `12-etapa2.sql` y
   `13-ajustes-sitio.sql`; copiados a `docs/sql/`). Qué cambió:
   1. `horarios_torneo.dia_semana` es **ISO (1 = lunes … 7 = domingo)**, no

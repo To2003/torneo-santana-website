@@ -15,6 +15,9 @@ import { TiendaPantalla } from '@/components/admin/tienda/tienda-pantalla'
 import { AjustesPantalla } from '@/components/admin/ajustes/ajustes-pantalla'
 import { PantallaCargando } from '@/components/admin/cargando'
 import { TiendaCatalogo } from '@/components/tienda/tienda-catalogo'
+import { SelectorTemporada } from '@/components/tv/selector-temporada'
+import { BloqueArranca } from '@/components/tv/arranca'
+import { getEquipos } from '@/lib/datos'
 import { CartProvider } from '@/components/tienda/cart-context'
 import '@/styles/transmision.css'
 import { PlayoffsPantalla } from '@/components/admin/playoffs/playoffs-pantalla'
@@ -91,6 +94,22 @@ export default async function VistaPrevia({ params, searchParams }: {
       admins={[{ user_id: '00000000-0000-0000-0000-000000000000', nombre: 'Admin de ejemplo', rol: 'admin', creado_en: '' }]} />
   } else if (pantalla === 'playoffs') {
     contenido = <PlayoffsPantalla {...await getPantallaPlayoffs(sb)} soloLectura />
+  } else if (pantalla === 'temporadas') {
+    // Selector de temporada y bloque "Arranca el…" con una temporada de EJEMPLO
+    // (Verano 2027 visible, todavía sin partidos), sin el panel alrededor
+    const equipos = (await getEquipos('Temporada 2026')).slice(0, 6)
+    return (
+      <div className="tv"><div className="tv-wrap" style={{ paddingBlock: 30 }}>
+        <SelectorTemporada ruta="/tablas" necesita="inscripciones" actual="Verano 2027" opciones={[
+          { grupo: 'Verano 2027', partidos: 0, inscripciones: 6, arranca: '2027-01-09' },
+          { grupo: 'Temporada 2026', partidos: 98, inscripciones: 30, arranca: null },
+        ]} />
+        <BloqueArranca arranque={{ grupo: 'Verano 2027', fecha: '2027-01-09', equipos, jornadas: [
+          { dia: '2027-01-09', hora: '13:30', lugar: 'Maestro Santana 335, Tigre', torneo_id: 1, torneo: 'Verano Masculino 2027', categoria: 'masculino', fecha_numero: 1, nota: null },
+          { dia: '2027-01-10', hora: '13:30', lugar: 'Maestro Santana 335, Tigre', torneo_id: 2, torneo: 'Verano Femenino 2027', categoria: 'femenino', fecha_numero: 1, nota: null },
+        ] }} />
+      </div></div>
+    )
   } else if (pantalla === 'tienda-sitio') {
     // Las tarjetas de la tienda pública con productos de EJEMPLO (los reales
     // salen del Google Sheet, que este entorno no alcanza). Sin el panel alrededor.

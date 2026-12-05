@@ -14,6 +14,21 @@ Capturas antes/después en `docs/visual/redisenio/`.
 - Falta un permiso en Storage para que el panel suba comprobantes de gastos:
   SQL en `docs/pedidos-sql.md`. Hasta entonces, los gastos se cargan sin archivo.
 
+## Temporada que muestra el sitio (bug de las tablas que desaparecían)
+
+1. Con el Verano 2027 **visible, no activo y sin equipos ni fechas** → portada,
+   /tablas, /fixture y /equipos siguen mostrando 2026. En /tablas, /fixture y
+   /equipos aparece el selector de temporada con "Verano 2027 · arranca el …"
+   (si tiene horarios cargados). Elegirlo muestra "Arranca el …" con sus
+   próximas jornadas, en vez de una página vacía. La portada muestra arriba
+   "Arranca el …" y abajo los datos de 2026 rotulados "Temporada 2026".
+2. Activá el Verano y **sumá equipos** (sin fixture) → la portada pasa a
+   "Arranca el …" con los equipos inscriptos; /tablas y /equipos muestran el
+   Verano; /fixture sigue en 2026 hasta que haya partidos.
+3. Generá el fixture del Verano → todo pasa al Verano; 2026 queda en el selector.
+4. Ocultá un torneo (visible = no) → no aparece en ningún lado del sitio, ni
+   en el selector ni en las estrellas de campeón.
+
 ## T1 · El panel nunca se queda congelado
 
 1. Tienda e Instagram → **Ocultar** un producto → el botón pasa a "Ocultando…"

@@ -8,21 +8,29 @@ import { SelectorTablas } from '@/components/tv/selector-tablas'
 import { SancionesTV } from '@/components/tv/sanciones'
 import { InstagramTV } from '@/components/tv/instagram'
 import { ReglasYUbicacion } from '@/components/tv/info'
+import { BloqueArranca } from '@/components/tv/arranca'
 import {
-  getConfigValor, getInstagramPosts, getPestanasTablas, getProximasJornadas, getResumenPortada,
-  getSanciones, getSponsorsActivos, getTextosSitio, seccionVisible,
+  getArranque, getConfigValor, getInstagramPosts, getPestanasTablas, getProximasJornadas, getResumenPortada,
+  getSanciones, getSponsorsActivos, getTemporadaDePagina, getTextosSitio, seccionVisible,
 } from '@/lib/datos'
 
 // Portada "Transmisión": cinta (en el layout), hero con próximas jornadas,
 // sponsor, última fecha + tablas, campeones, Instagram, reglas y ubicación.
 export default async function HomePage() {
+  // Qué temporada se muestra (lib/temporadas.ts): la en juego, o la última con
+  // resultados. Si la en juego todavía no tiene partidos (o se publicó una
+  // nueva vacía), arriba va "Arranca el…" y abajo la última temporada con
+  // datos, rotulada.
+  const [enJuego, conDatos, arranque] = await Promise.all([getTemporadaDePagina(null), getTemporadaDePagina(null, 'partidos'), getArranque()])
+  const datos = conDatos ?? enJuego
+  const rotular = Boolean(arranque) || datos !== enJuego
   const [textos, pestanas, resumen, jornadas, instagram, sanciones, sponsors, verInstagram, verSanciones, horario] = await Promise.all([
     getTextosSitio(),
-    getPestanasTablas(),
-    getResumenPortada(),
+    getPestanasTablas(datos),
+    getResumenPortada(datos),
     getProximasJornadas(4),
     getInstagramPosts(),
-    getSanciones(),
+    getSanciones(datos),
     getSponsorsActivos(),
     seccionVisible('instagram'),
     seccionVisible('sanciones'),
@@ -32,8 +40,9 @@ export default async function HomePage() {
   // El cartel del hero: próximas jornadas; si no hay, los campeones; si
   // tampoco, la última fecha jugada.
   const tituloCampeones = `Campeones${resumen.grupo ? ` ${resumen.grupo.replace(/^Temporada\s+/i, '')}` : ''}`
-  const cartel = jornadas.length
-    ? <CartelJornadas jornadas={jornadas} lugarPorDefecto={horario?.lugar} />
+  const proximas = jornadas.length ? jornadas : arranque?.jornadas ?? []
+  const cartel = proximas.length
+    ? <CartelJornadas jornadas={proximas} lugarPorDefecto={horario?.lugar} />
     : resumen.campeones.length
       ? <CartelCampeones titulo={tituloCampeones} campeones={resumen.campeones} />
       : resumen.ultimos
@@ -51,7 +60,11 @@ export default async function HomePage() {
       {/* Sponsor VIP: cartel "Presentado por" (no aparece si no hay) */}
       <FranjaPresentadoPor sponsors={sponsors.filter(s => s.nivel === 'vip')} />
 
-      <section className="tv-wrap tv-sec tv-cols">
+      {/* La temporada que arranca: fecha, próximas jornadas y equipos inscriptos */}
+      {arranque && <div className="tv-wrap tv-sec"><BloqueArranca arranque={arranque} compacto={proximas.length > 0} /></div>}
+
+      {rotular && datos && <div className="tv-wrap tv-sec" style={{ paddingTop: 48 }}><span className="tv-rotulo-temporada">{datos}</span></div>}
+      <section className="tv-wrap tv-sec tv-cols" style={rotular ? { paddingTop: 8 } : undefined}>
         <div>
           {fecha && <>
             <h2 className="tv-h2">Fecha {fecha.fecha}</h2>
@@ -80,7 +93,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <BandaCampeones titulo={tituloCampeones} campeones={jornadas.length ? resumen.campeones : []} />
+      <BandaCampeones titulo={tituloCampeones} campeones={proximas.length ? resumen.campeones : []} />
 
       {/* Banner de sponsors entre secciones (no aparece si no hay) */}
       <BannerSponsors sponsors={sponsors.filter(s => s.nivel === 'banner')} />

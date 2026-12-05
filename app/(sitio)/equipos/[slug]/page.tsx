@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { getEquipoBySlug, getEquipos, getPartidosEquipo, getPlantelConEstadisticas, getResumenEquipo, getSanciones, seccionVisible } from '@/lib/datos'
+import { getEquipoBySlug, getEquipos, getPartidosEquipo, getPlantelConEstadisticas, getResumenEquipo, getSanciones, getTemporadaDelEquipo, seccionVisible } from '@/lib/datos'
 import { Escudo } from '@/components/tv/escudo'
 import { Marcador } from '@/components/tv/marcador'
 import { Estrellas } from '@/components/shared/estrellas'
@@ -27,14 +27,17 @@ export async function generateStaticParams() {
 // números en la tabla, plantel, próximos partidos, resultados y sanciones
 export default async function EquipoDetallePage({ params }: Props) {
   const { slug } = await params
-  const [equipo, equipos] = await Promise.all([getEquipoBySlug(slug), getEquipos()])
+  const equipo = await getEquipoBySlug(slug)
   if (!equipo) notFound()
+  // La ficha muestra la temporada visible más reciente donde juega el equipo
+  const temporada = await getTemporadaDelEquipo(equipo.id)
 
-  const [partidos, resumen, plantel, sanciones, verSanciones] = await Promise.all([
+  const [equipos, partidos, resumen, plantel, sanciones, verSanciones] = await Promise.all([
+    getEquipos(temporada),
     getPartidosEquipo(equipo.id),
     getResumenEquipo(equipo.id),
     getPlantelConEstadisticas(equipo),
-    getSanciones(),
+    getSanciones(temporada),
     seccionVisible('sanciones'),
   ])
   const eq = new Map(equipos.map(e => [e.id, e]))
@@ -62,7 +65,7 @@ export default async function EquipoDetallePage({ params }: Props) {
                       <div><b>{resumen.pp}</b><span>Perdidos</span></div>
                       <div><b>{resumen.pts}</b><span>Puntos</span></div>
                     </div>
-                    <p style={{ margin: '8px 0 0', fontSize: 13 }}>En {resumen.torneo}</p>
+                    <p style={{ margin: '8px 0 0', fontSize: 13 }}>En {resumen.torneo}{temporada ? ` · ${temporada}` : ''}</p>
                   </>
                 )}
               </div>
