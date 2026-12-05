@@ -1,0 +1,108 @@
+/* Página del capitán (/equipo/[token]). Estilos de docs/prototipo-pagos.html:
+   una columna angosta, pensada para abrirse desde un link de WhatsApp. */
+.cap {
+  --bg: #F4F2EE; --surface: #FFFFFF; --surface-2: #FAF8F5;
+  --ink: #16293C; --muted: #5E7083; --line: #E2DED6;
+  --navy: #16293C; --accent: #E8833A; --gold: #F5B92E;
+  --good: #2E7D4F; --crit: #B4392F; --warn: #B2740E;
+  --f-head: var(--font-barlow), 'Inter', sans-serif;
+  --f-body: var(--font-inter), system-ui, sans-serif;
+  color-scheme: light;
+  min-height: 100vh; width: 100%;
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.55;
+}
+@media (prefers-color-scheme: dark) {
+  .cap {
+    --bg: #0E1A26; --surface: #15283A; --surface-2: #1B3047;
+    --ink: #EAF1F7; --muted: #9DB2C5; --line: #2A4057;
+    --navy: #0A1724; --accent: #F0924B; --gold: #F5B92E;
+    --good: #5FC78C; --crit: #F08173; --warn: #E6B45A;
+    color-scheme: dark;
+  }
+}
+.cap *, .cap *::before, .cap *::after { box-sizing: border-box }
+.cap button, .cap input, .cap select, .cap textarea { font: inherit; color: inherit }
+.cap :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
+.cap .hero { background: var(--navy); color: #fff; padding-top: calc(env(safe-area-inset-top, 0px) + 22px); padding-bottom: 26px }
+.cap .hero .in { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.cap .brand { font-family: var(--f-head); line-height: 1; margin-bottom: 20px }
+.cap .brand b { display: block; font-size: 12px; letter-spacing: 3px; color: #8FB2CE; font-weight: 600 }
+.cap .brand i { display: block; font-size: 21px; letter-spacing: 1px; color: var(--gold); font-style: normal; font-weight: 700 }
+.cap .who { display: flex; align-items: center; gap: 12px }
+.cap .crest { width: 54px; height: 54px; border-radius: 50%; flex: 0 0 54px; display: grid; place-items: center; overflow: hidden;
+  font-family: var(--f-head); font-size: 20px; font-weight: 700; color: #fff; background: #45697F }
+.cap .crest img { width: 100%; height: 100%; object-fit: cover }
+.cap .who .nm { display: block; font-family: var(--f-head); font-size: 30px; font-weight: 700; line-height: 1.05; letter-spacing: .4px }
+.cap .who .sm { display: block; color: #8FB2CE; font-size: 13px }
+
+.cap .wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px }
+
+.cap .saldo { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; text-align: center }
+.cap .saldo .lbl { font-family: var(--f-head); font-size: 13px; letter-spacing: 2px; color: var(--muted); font-weight: 600 }
+.cap .saldo .big { font-size: 44px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; margin: 4px 0 2px }
+.cap .saldo .sub { color: var(--muted); font-size: 13px }
+.cap .saldo.ok .big { color: var(--good) }
+.cap .saldo.debe .big { color: var(--crit) }
+
+.cap h2 { font-family: var(--f-head); font-size: 20px; font-weight: 700; margin: 26px 0 10px; letter-spacing: .3px }
+
+.cap .pay { display: grid; gap: 10px; margin-top: 14px }
+.cap .opt { display: flex; align-items: center; gap: 13px; width: 100%; text-align: left; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 13px; padding: 15px; cursor: pointer; min-height: 64px }
+.cap .opt:hover { border-color: var(--accent) }
+.cap .opt .ico { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-2) }
+.cap .opt .ico svg { width: 21px; height: 21px; stroke: var(--accent); fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round }
+.cap .opt .tx { flex: 1; min-width: 0 }
+.cap .opt .t1 { display: block; font-weight: 600 }
+.cap .opt .t2 { display: block; color: var(--muted); font-size: 12.5px }
+.cap .opt .ar { color: var(--muted); font-size: 19px }
+.cap .opt.main { border-color: var(--accent); border-width: 2px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)) }
+
+.cap .card { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; overflow: hidden }
+.cap .rowi { display: flex; align-items: center; gap: 11px; padding: 12px 15px; border-bottom: 1px solid var(--line) }
+.cap .rowi:last-child { border-bottom: 0 }
+.cap .rowi .tx { flex: 1; min-width: 0 }
+.cap .rowi .t1 { display: block; font-weight: 500 }
+.cap .rowi .t2 { display: block; color: var(--muted); font-size: 12.5px }
+.cap .rowi .mt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap }
+.cap .pill { display: inline-flex; align-items: center; border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 700;
+  font-family: var(--f-head); letter-spacing: 1px; white-space: nowrap }
+.cap .pill.on { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good) }
+.cap .pill.due { background: color-mix(in srgb, var(--crit) 15%, transparent); color: var(--crit) }
+.cap .pill.warnp { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn) }
+
+.cap .foot { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 30px; line-height: 1.7 }
+.cap .foot a { color: var(--accent) }
+
+.cap dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); padding: 0; max-width: 460px; width: calc(100% - 28px) }
+.cap dialog::backdrop { background: rgba(8,18,28,.6) }
+.cap dialog .dh { padding: 15px 17px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px }
+.cap dialog .dh h3 { font-family: var(--f-head); font-size: 20px; margin: 0; flex: 1 }
+.cap dialog .dh button { border: 0; background: none; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; min-width: 36px; min-height: 36px }
+.cap dialog .db { padding: 17px; max-height: 70vh; overflow: auto }
+.cap dialog .df { padding: 13px 17px; border-top: 1px solid var(--line); display: grid; gap: 8px }
+
+.cap .btn { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 12px; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 48px }
+.cap .btn:hover { background: var(--surface-2) }
+.cap .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff }
+.cap .btn:disabled { opacity: .5; cursor: default }
+
+.cap .dato { background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; margin-bottom: 9px }
+.cap .dato .k { font-family: var(--f-head); font-size: 11.5px; letter-spacing: 1.4px; color: var(--muted); font-weight: 600 }
+.cap .dato .v { display: flex; align-items: center; gap: 9px; margin-top: 2px }
+.cap .dato .v span { flex: 1; min-width: 0; font-weight: 600; word-break: break-all; font-size: 14.5px }
+.cap .dato .v.mono span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px }
+.cap .dato .v.falta span { color: var(--muted); font-weight: 500 }
+.cap .dato .v button { flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 12px; font-size: 12.5px; cursor: pointer; font-weight: 500; min-height: 36px }
+
+.cap .note { color: var(--muted); font-size: 12.5px; margin: 0 }
+.cap .note + .note { margin-top: 7px }
+.cap label.fld { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 500; margin-bottom: 12px }
+.cap label.fld input, .cap label.fld select, .cap label.fld textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 16px; color: var(--ink); min-height: 46px }
+.cap .error { background: color-mix(in srgb, var(--crit) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--crit) 35%, var(--line)); color: var(--crit); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px }
+.cap .aviso { background: color-mix(in srgb, var(--gold) 17%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); border-radius: 11px; padding: 10px 13px; font-size: 13px; margin-top: 12px }
+
+.cap .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 40; background: var(--navy); color: #fff; border-radius: 10px; padding: 11px 18px; font-size: 13.5px; font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0,0,0,.3); max-width: calc(100% - 32px) }

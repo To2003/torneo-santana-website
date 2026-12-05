@@ -27,3 +27,17 @@ export function createPublicClient() {
     },
   })
 }
+
+// Cliente anónimo SIN caché, para la página del capitán (/equipo/[token]):
+// cada visita lee su cuenta al momento y nada queda guardado en la caché de Next.
+export function createAnonSinCache() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !anonKey) {
+    throw new Error('Faltan las variables NEXT_PUBLIC_SUPABASE_URL y/o NEXT_PUBLIC_SUPABASE_ANON_KEY')
+  }
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: 'no-store' }) },
+  })
+}

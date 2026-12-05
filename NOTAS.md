@@ -7,12 +7,21 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 F5 · Plata: cargos, comprobantes y la página del capitán.
 
 ## Próximo paso
-F5: página del capitán `/equipo/[token]` (cuenta_por_token, comprobantes_por_token,
-datos_pago_por_token, subir comprobante a `comprobantes/<token>/<uuid>.<ext>` +
-registrar_comprobante) y después /admin/pagos (resumen v_deuda_equipos, bandeja,
-registrar pago, generar cargos, conceptos, links, datos de pago, gastos, inventario).
+F5: /admin/pagos (resumen v_deuda_equipos, bandeja de comprobantes con URL firmada,
+aprobar/rechazar, registrar pago, generar cargos, conceptos, links por equipo,
+datos de pago, gastos, inventario). La página del capitán ya está.
 
 ## Hecho
+- F5 (capitán) ✔ `/equipo/[token]`: token con forma inválida o que `token_valido`
+  rechaza → el mismo 404 genérico en castellano (nuevo `app/not-found.tsx`);
+  noindex + no-referrer + no-store verificados por cabecera; sin analytics; saldo,
+  qué se debe, mis comprobantes con estado y motivo, transferencia y efectivo
+  ("Consultá a la organización" si falta un dato), subir comprobante (foto o
+  PDF, compresión 1600 px, validación, `comprobantes/<token>/<uuid>.<ext>`,
+  `registrar_comprobante`, borra el archivo si el RPC falla). Normalizador de
+  lo que devuelven las funciones con 10 tests. Vista previa con datos de
+  ejemplo en `/equipo/vista-previa` (solo con ADMIN_VISTA_PREVIA=1).
+  **No probado con un token real** (no tengo ninguno).
 - F4 ✔ Equipos (grilla por zona del torneo elegido, alta/edición, color, activo,
   escudo comprimido a 600 px y subido a `escudos/` guardando la ruta), lista de
   buena fe (por torneo, búsqueda sin acentos, "+ equipo" solo con zonas libres,
@@ -65,6 +74,15 @@ registrar pago, generar cargos, conceptos, links, datos de pago, gastos, inventa
   relevado por la API (`docs/esquema-etapa2.md`).
 
 ## Decisiones
+- Plata: valores asumidos en `lib/plata/esquema.ts` (único lugar): método
+  `transferencia`/`efectivo`; estado de comprobante se interpreta tolerante
+  (aprob*, rechaz*, el resto "en revisión"); `p_archivo` va SIN el prefijo del
+  bucket (`<token>/<uuid>.<ext>`, como lo describe el spec); datos de pago en
+  `config_privada.datos_pago` con claves alias, cbu, titular, efectivo_donde,
+  efectivo_cuando, whatsapp.
+- `cuenta_por_token` / `comprobantes_por_token` devuelven filas cuya forma no se
+  pudo ver (token falso → []). La página acepta un resumen tipo v_cuenta_equipos
+  o un renglón por cargo; lo que no reconoce no lo muestra (no inventa).
 - Las copas se inscriben con zona "-" (así están las de 2026 en inscripciones y
   plantel). El spec dice "conservando la zona", pero v_posiciones arma una tabla
   por zona y la copa partida en dos estaría mal. La zona de cada equipo para el
