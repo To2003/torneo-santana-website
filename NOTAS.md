@@ -4,14 +4,23 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-F8 · Cierre.
+Etapa 2 terminada (F0–F8). Rama `etapa-2` pusheada, PR en borrador contra master.
+Nada mergeado ni desplegado a producción.
 
 ## Próximo paso
-F8: batería final, revisión de seguridad (grep service_role/claves, .env en
-.gitignore, noindex en /admin y /equipo, nada de plata con anon), MANUAL-ADMIN.md,
-QA-MANANA.md, NOTAS final, push y PR en borrador.
+Toto: seguir QA-MANANA.md de arriba hacia abajo (primero: prender
+`seccion_playoffs`, darse de alta como admin, cargar datos de pago y probar con
+un equipo de prueba). Chris: MANUAL-ADMIN.md.
 
 ## Hecho
+- F8 ✔ Cierre: batería final en verde (tsc, lint 0 errores / 9 avisos
+  heredados, 54 tests, build); rutas públicas, /admin (redirige a login),
+  /equipo con token inválido (404), robots.txt y la imagen de Open Graph
+  abiertas en Chromium sin errores. Revisión de seguridad: sin service_role ni
+  claves en el repo, `.env*` ignorados, noindex + no-referrer en /admin y
+  /equipo, ninguna lectura de plata con anon. MANUAL-ADMIN.md (para Chris) y
+  QA-MANANA.md (para Toto, con lo que quedó sin probar). No hizo falta
+  `docs/pedidos-sql.md`: no se pidió ningún cambio de esquema.
 - F7 ✔ (commits separados, fáciles de revertir): colores repetidos a tokens
   (verificado píxel por píxel igual); banda de portada con cifras animadas,
   próxima fecha / campeones, líderes y últimos resultados; aparición suave al
@@ -179,7 +188,9 @@ QA-MANANA.md, NOTAS final, push y PR en borrador.
   `equipo_tokens` con la sesión del admin.
 
 ## Bloqueado
-- (nada todavía)
+- Nada bloqueante. Lo que no se pudo probar (todo lo que escribe en la base
+  desde el panel, la página del capitán con un token real, subidas a Storage)
+  está en QA-MANANA.md marcado [SIN PROBAR]: no tengo sesión de admin ni token.
 
 ## Pendiente de respuesta de Toto (de antes de esta noche)
 - Contadores de MVPs: con `mvp_id` suman 83; el sitio actual (texto del Sheet)
