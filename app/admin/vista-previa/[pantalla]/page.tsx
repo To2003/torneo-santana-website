@@ -8,11 +8,12 @@ import { EquiposPantalla } from '@/components/admin/equipos/equipos-pantalla'
 import { JugadoresPantalla } from '@/components/admin/jugadores/jugadores-pantalla'
 import { SancionesPantalla } from '@/components/admin/sanciones/sanciones-pantalla'
 import { PlataPantalla } from '@/components/admin/pagos/plata-pantalla'
-import { getEquiposAdmin, getPantallaTienda, getTorneos } from '@/lib/admin/datos'
+import { getEquiposAdmin, getPantallaPlayoffs, getPantallaTienda, getTorneos } from '@/lib/admin/datos'
 import { SponsorsPantalla } from '@/components/admin/sponsors/sponsors-pantalla'
 import { TiendaPantalla } from '@/components/admin/tienda/tienda-pantalla'
 import { AjustesPantalla } from '@/components/admin/ajustes/ajustes-pantalla'
 import { PantallaCargando } from '@/components/admin/cargando'
+import { PlayoffsPantalla } from '@/components/admin/playoffs/playoffs-pantalla'
 
 // VISTA PREVIA LOCAL del panel, para revisar pantallas sin una sesión de admin.
 // - Solo existe si el servidor corre con ADMIN_VISTA_PREVIA=1 (en Vercel no
@@ -84,6 +85,8 @@ export default async function VistaPrevia({ params, searchParams }: {
     contenido = <AjustesPantalla soloLectura torneos={torneos}
       config={Object.fromEntries((config ?? []).map(f => [f.clave, f.valor]))}
       admins={[{ user_id: '00000000-0000-0000-0000-000000000000', nombre: 'Admin de ejemplo', rol: 'admin', creado_en: '' }]} />
+  } else if (pantalla === 'playoffs') {
+    contenido = <PlayoffsPantalla {...await getPantallaPlayoffs(sb)} soloLectura />
   } else if (pantalla === 'cargando') {
     // Cómo se ve el esqueleto de loading.tsx mientras llega una pantalla
     contenido = <PantallaCargando titulo="Tienda e Instagram" />

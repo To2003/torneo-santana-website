@@ -4,13 +4,32 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T6: pantalla de Playoffs.
+Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T7: textos del sitio editables.
 
 ## Próximo paso
-T6 → T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
+T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
 MANUAL-ADMIN.md, capturas, push).
 
 ## Hecho
+- T6 ✔ Pantalla **Playoffs** en el menú (grupo "De vez en cuando"). Arriba el
+  interruptor general (`config.seccion_playoffs`, que salió de "Secciones del
+  sitio"; **Toto ya lo había prendido**: está en true). Por torneo con
+  `torneos.playoff`: activo, de qué torneo salen las posiciones (mismo grupo),
+  cuántos clasifican, cruce 1 contra el último (único, fijo), tercer puesto,
+  mejor de 3/5 en rondas y final; guardar y quitar. Vista previa de la llave
+  con las posiciones de hoy (v_posiciones, sin recalcular; con zonas se
+  intercalan 1°, 1°, 2°, 2°…). "Generar primera ronda" y "Armar la ronda
+  siguiente" (dice qué resultado falta; en la final pide también el tercer
+  puesto; al terminar muestra campeón y subcampeón). Lógica pura en
+  `lib/fixture/playoff.ts` con 13 tests (avance, tercer puesto, impar con
+  libre, faltantes, partidos "por el 5°" de 2026 que se ignoran). Probado con
+  los datos reales de 2026: da campeones Furiosos (Oro) y The Muertos (Plata),
+  como el palmarés. Sitio: la llave de una copa aparece solo con
+  `playoff.activo` y el interruptor general; la siembra respeta `siembra_de` y
+  `clasifican` (los números de siembra se renumeran 1..N para la llave, no son
+  posiciones de tabla). "Agregar playoff" para torneos sin. "Mejor de" queda
+  guardado y a la vista; la carga de fecha ya aceptaba hasta 3-x en playoff.
+  **Sin probar contra la base** (guardar, generar rondas).
 - T5 ✔ Días y horarios por torneo. Formulario del torneo: **Categoría** y
   **Días y horarios** (filas: día, hora, lugar opcional, todas las semanas o
   semana por medio con "a partir de"; si la fecha no cae en ese día avisa y

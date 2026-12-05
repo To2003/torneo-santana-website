@@ -459,3 +459,51 @@ export async function getPantallaAjustes(sb: SupabaseClient): Promise<PantallaAj
   ])
   return { config: Object.fromEntries(config), torneos, admins: datos<AdminFila[]>(admins, 'quién entra al panel') }
 }
+
+// --- Playoffs (T6) ------------------------------------------------------------------
+
+export interface PartidoPlayoffAdmin {
+  id: number
+  fecha_id: number
+  orden: number | null
+  local_id: number
+  visitante_id: number | null
+  sets_local: number | null
+  sets_visit: number | null
+}
+
+export interface PantallaPlayoffs {
+  seccionPlayoffs: boolean
+  torneos: TorneoAdmin[]
+  equipos: EquipoAdmin[]
+  posiciones: PosicionResumen[]
+  // Fechas de todos los torneos (para numerar la próxima) y partidos de las de playoff
+  fechas: FechaResumen[]
+  partidos: PartidoPlayoffAdmin[]
+}
+
+export async function getPantallaPlayoffs(sb: SupabaseClient): Promise<PantallaPlayoffs> {
+  const [torneos, equipos, posiciones, fechas, config] = await Promise.all([
+    getTorneos(sb),
+    getEquiposAdmin(sb),
+    sb.from('v_posiciones').select('torneo_id, zona, equipo_id, posicion, pts').order('posicion').order('zona'),
+    sb.from('fechas').select('id, torneo_id, numero, fase, estado, dia').order('numero'),
+    sb.from('config').select('valor').eq('clave', 'seccion_playoffs').maybeSingle(),
+  ])
+  const todas = datos<FechaResumen[]>(fechas, 'las fechas')
+  const idsPlayoff = todas.filter(f => f.fase === 'playoff').map(f => f.id)
+  const partidos = idsPlayoff.length
+    ? datos<PartidoPlayoffAdmin[]>(
+      await sb.from('partidos').select('id, fecha_id, orden, local_id, visitante_id, sets_local, sets_visit').in('fecha_id', idsPlayoff).order('orden').order('id'),
+      'los partidos de playoff'
+    )
+    : []
+  return {
+    seccionPlayoffs: (config.data as { valor: unknown } | null)?.valor !== false,
+    torneos,
+    equipos,
+    posiciones: datos<PosicionResumen[]>(posiciones, 'las posiciones'),
+    fechas: todas,
+    partidos,
+  }
+}

@@ -10,7 +10,6 @@ const SECCIONES: [string, string, string][] = [
   ['seccion_tienda', 'Tienda', 'La página /tienda (si se apaga, dice “Tienda cerrada”).'],
   ['seccion_instagram', 'Instagram', 'El carrusel de posteos de la portada.'],
   ['seccion_sanciones', 'Sanciones', 'La tarjeta de sanciones de la portada.'],
-  ['seccion_playoffs', 'Playoffs', 'Las llaves de playoff en la portada y en /tablas.'],
   ['seccion_palmares', 'Palmarés', 'Las estrellas de campeón junto a los equipos.'],
 ]
 
@@ -43,7 +42,7 @@ export function AjustesPantalla({ config, torneos, admins, soloLectura }: Pantal
       <Encabezado titulo="Ajustes" />
       <div className="wrap">
         <Tarjeta titulo="Secciones del sitio">
-          <p className="hint">Prendé y apagá lo que se ve en la página pública sin tocar código.</p>
+          <p className="hint">Prendé y apagá lo que se ve en la página pública sin tocar código. Las llaves de playoff tienen su propia pantalla: Playoffs.</p>
           {SECCIONES.map(([clave, nombre, ayuda]) => (
             <div key={clave} className="tog" style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
               <InterruptorAccion activo={config[clave] !== false} etiqueta={nombre} soloLectura={soloLectura}

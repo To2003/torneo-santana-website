@@ -2,6 +2,7 @@ import { cache } from 'react'
 import { createPublicClient } from './supabase/server'
 import { publicUrl } from './supabase/storage'
 import { armarLlave } from './llaves'
+import { normalizarConfigPlayoff } from './fixture/playoff'
 import type { Jornada } from './horarios/esquema'
 import { configuracionMock } from './mock-data'
 import type { ConfigPopupSponsors, ConfiguracionTorneo, InstagramPost, Producto, Sponsor, Equipo, JugadorConEstadisticas, Llave, Partido, PestanaTablas, Posicion, ResumenEquipo, Sancion, TablaGrupo } from './types'
@@ -57,9 +58,12 @@ interface TorneoFila {
   orden: number
   hereda_de: number | null
   visible: boolean
+  categoria: string | null
+  // Configuración del playoff (jsonb, SQL 13). null = sin playoff
+  playoff: unknown
 }
 
-const COLUMNAS_TORNEO = 'id, nombre, grupo, temporada, orden, hereda_de, visible'
+const COLUMNAS_TORNEO = 'id, nombre, grupo, temporada, orden, hereda_de, visible, categoria, playoff'
 
 interface GrupoVisible {
   // Los torneos visibles del grupo, por `orden`
@@ -407,12 +411,23 @@ export const getPestanasTablas = cache(async (): Promise<PestanaTablas[]> => {
   ])
   const partidosPlayoff = partidos.filter(p => p.fase === 'playoff')
 
-  // Una llave por cada copa con algún resultado de playoff cargado. Si la sección
-  // de playoffs está apagada en Ajustes (config.seccion_playoffs), no se muestran.
+  // Una llave por cada copa con playoff activo (torneos.playoff.activo) y algún
+  // resultado de playoff cargado. Si el interruptor general está apagado
+  // (config.seccion_playoffs, pantalla Playoffs del panel), no se muestra ninguna.
   const conPlayoffs = await seccionVisible('playoffs')
-  const copasConPlayoff = conPlayoffs ? copas.filter(c => partidosPlayoff.some(p => p.torneoId === c.id && p.jugado)) : []
+  const copasConPlayoff = conPlayoffs
+    ? copas.filter(c => normalizarConfigPlayoff(c.playoff)?.activo && partidosPlayoff.some(p => p.torneoId === c.id && p.jugado))
+    : []
+  const todasLasTablas = [...tablasIniciales, ...tablasCopas]
   const llaves = copasConPlayoff.map((copa): Llave => {
-    const tabla = tablasCopas.filter(t => t.id === String(copa.id)).flatMap(t => t.posiciones)
+    const cfg = normalizarConfigPlayoff(copa.playoff)!
+    // La siembra: las posiciones del torneo que dice la configuración (por
+    // defecto, la copa misma), tal cual vienen de v_posiciones, hasta "clasifican"
+    const deSiembra = todasLasTablas.filter(t => t.id === String(cfg.siembra_de ?? copa.id) || t.id.startsWith(`${cfg.siembra_de ?? copa.id}-`))
+    const intercalada = deSiembra.length > 1
+      ? deSiembra.flatMap(t => t.posiciones).sort((a, b) => a.posicion - b.posicion)
+      : deSiembra.flatMap(t => t.posiciones)
+    const tabla = intercalada.slice(0, cfg.clasifican ?? undefined).map((p, i) => ({ ...p, posicion: i + 1 }))
     const impar = tabla.length % 2 === 1
     return armarLlave(
       varianteDe(copa) === 'plata' ? 'playout' : 'playoff',

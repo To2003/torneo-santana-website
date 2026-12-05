@@ -278,3 +278,10 @@
 .adm .jornadas { display: flex; flex-wrap: wrap; gap: 6px }
 .adm .jornadas .chip { padding: 4px 10px; font-weight: 600 }
 .adm button.enlace { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer }
+
+/* Playoffs (T6) */
+.adm .llave-prev { display: flex; flex-direction: column; gap: 6px; margin-top: 6px }
+.adm .cruce-prev { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2) }
+.adm .lado-prev { display: inline-flex; align-items: center; gap: 6px; min-width: 0 }
+.adm .lado-prev .sem { font-family: var(--f-head); font-weight: 700; color: var(--muted); min-width: 22px }
+.adm .ronda-prev { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line) }
