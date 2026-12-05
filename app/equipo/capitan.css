@@ -94,6 +94,12 @@
 .cap .note + .note { margin-top: 7px }
 .cap label.fld { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); font-weight: 500; margin-bottom: 12px }
 .cap label.fld input, .cap label.fld select, .cap label.fld textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; font-size: 16px; color: var(--ink); min-height: 46px }
+/* Selector de archivo propio: el input queda encima, invisible, y recibe el toque */
+.cap .archivo { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; border: 1px dashed var(--line); border-radius: 4px; padding: 6px 12px 6px 6px; background: var(--surface) }
+.cap label.fld .archivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; min-height: 0; padding: 0; border: 0 }
+.cap .archivo .boton { flex: none; background: var(--gold); color: var(--tv-night); font-family: var(--f-head); font-weight: 800; font-size: 16px; text-transform: uppercase; letter-spacing: .4px; padding: 9px 14px; border-radius: 3px }
+.cap .archivo .nombre { font-size: 14px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+.cap .archivo:focus-within { outline: 2px solid var(--gold); outline-offset: 2px }
 .cap .error { background: color-mix(in srgb, var(--crit) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--crit) 35%, var(--line)); color: var(--crit); border-radius: 4px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px }
 .cap .aviso { background: color-mix(in srgb, var(--gold) 17%, var(--surface)); border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line)); border-radius: 4px; padding: 10px 13px; font-size: 13px; margin-top: 12px }
 

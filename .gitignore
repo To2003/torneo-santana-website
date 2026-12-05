@@ -17,3 +17,8 @@ node_modules
 
 # Generado por tsc
 tsconfig.tsbuildinfo
+
+# Video tutorial: los clips y los .mp4 no se versionan (se generan con scripts/video/)
+entregables/
+*.mp4
+*.webm

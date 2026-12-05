@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import type { CargaFecha, JugadorOpcion, PartidoAdmin } from '@/lib/admin/datos'
 import { opcionesDeSets, validarMarcador } from '@/lib/admin/marcador'
-import { Boton, Escudo, Pill, Spinner, Tarjeta, Vacio, useAccion, useAvisos } from '@/components/admin/ui'
+import { Boton, Escudo, Pill, Spinner, Tarjeta, Vacio, enVideo, useAccion, useAvisos } from '@/components/admin/ui'
 import { Encabezado } from '@/components/admin/shell'
 import { cambiarEstadoFecha, guardarResultado, guardarVideoFecha } from '@/app/admin/(panel)/fecha/acciones'
 import type { Resultado } from '@/lib/admin/servidor'
@@ -188,7 +188,7 @@ function FilaPartido({ partido, fase, cerrada, equipos, plantel, extras, soloLec
       // Dentro de la transición: el aviso aparece junto con la tabla ya actualizada
       startTransition(() => {
         if (!r.ok) setEstado({ tipo: 'mal', texto: r.error })
-        else if (soloLectura) setEstado({ tipo: 'ok', texto: 'Vista previa: no se guardó' })
+        else if (soloLectura && !enVideo()) setEstado({ tipo: 'ok', texto: 'Vista previa: no se guardó' })
         else setEstado({ tipo: 'ok', texto: v.estado === 'vacio' ? 'Resultado borrado' : yaTenia ? 'Corregido · la tabla se actualizó' : 'Guardado' })
       })
     })

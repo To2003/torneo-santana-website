@@ -129,7 +129,7 @@ export function InterruptorAccion({
         setVisto(nuevo)
         const r = soloLectura ? await simular() : await accion(nuevo)
         if (!r.ok) toast(r.error, 'mal')
-        else toast(soloLectura ? `Vista previa: ${mensaje(nuevo).toLowerCase()} (no se guardó)` : mensaje(nuevo))
+        else toast(soloLectura && !enVideo() ? `Vista previa: ${mensaje(nuevo).toLowerCase()} (no se guardó)` : mensaje(nuevo))
       })}
     />
   )
@@ -140,6 +140,9 @@ export function InterruptorAccion({
 // En la vista previa (sin sesión) las acciones se simulan con una demora, para
 // que se vea el estado "trabajando" igual que con la base.
 export const DEMORA_VISTA_PREVIA = 900
+// Grabación del video tutorial (scripts/video/ marca <html data-video="1">):
+// en la vista previa, los avisos salen como en el panel de verdad
+export const enVideo = () => typeof document !== 'undefined' && document.documentElement.dataset.video === '1'
 export async function simular(): Promise<Resultado<null>> {
   await new Promise(r => setTimeout(r, DEMORA_VISTA_PREVIA))
   return { ok: true, data: null }
@@ -181,7 +184,7 @@ export function useAccion(soloLectura?: boolean) {
         opciones.alFallar?.(r.error)
         return
       }
-      if (opciones.ok) toast(soloLectura ? `Vista previa: ${opciones.ok.toLowerCase()} (no se guardó nada)` : opciones.ok)
+      if (opciones.ok) toast(soloLectura && !enVideo() ? `Vista previa: ${opciones.ok.toLowerCase()} (no se guardó nada)` : opciones.ok)
       opciones.alTerminar?.(r.data)
     })
   }, [soloLectura, toast])

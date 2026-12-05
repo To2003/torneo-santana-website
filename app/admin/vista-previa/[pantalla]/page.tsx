@@ -25,6 +25,16 @@ import { CartProvider } from '@/components/tienda/cart-context'
 import '@/styles/transmision.css'
 import { PlayoffsPantalla } from '@/components/admin/playoffs/playoffs-pantalla'
 
+// Ilustraciones de EJEMPLO para los productos de la tienda de muestra (SVG en línea)
+function ilustracion(tipo: 'remera' | 'pelota' | 'rodilleras'): string {
+  const dibujo = {
+    remera: '<path d="M70 40l30-15h40l30 15 25 30-25 15-10-10v95H75V75L65 85 40 70z" fill="#17224a"/><text x="120" y="110" font-family="Arial" font-weight="900" font-style="italic" font-size="22" fill="#f5a623" text-anchor="middle">SANTANA</text>',
+    pelota: '<circle cx="120" cy="105" r="70" fill="#f5a623"/><path d="M60 70q60 30 120 0M55 125q65-40 130 0M120 35q-30 70 0 140" stroke="#17224a" stroke-width="8" fill="none"/>',
+    rodilleras: '<rect x="60" y="45" width="50" height="120" rx="20" fill="#17224a"/><rect x="130" y="45" width="50" height="120" rx="20" fill="#17224a"/><rect x="60" y="90" width="50" height="30" fill="#e8752a"/><rect x="130" y="90" width="50" height="30" fill="#e8752a"/>',
+  }[tipo]
+  return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="210" viewBox="0 0 240 210"><rect width="240" height="210" fill="#eef2ff"/>${dibujo}</svg>`)}`
+}
+
 // VISTA PREVIA LOCAL del panel, para revisar pantallas sin una sesión de admin.
 // - Solo existe si el servidor corre con ADMIN_VISTA_PREVIA=1 (en Vercel no
 //   está definida: la ruta da 404).
@@ -32,7 +42,7 @@ import { PlayoffsPantalla } from '@/components/admin/playoffs/playoffs-pantalla'
 //   soloLectura: no guardan nada.
 export default async function VistaPrevia({ params, searchParams }: {
   params: Promise<{ pantalla: string }>
-  searchParams: Promise<{ torneo?: string; fecha?: string }>
+  searchParams: Promise<{ torneo?: string; fecha?: string; video?: string; ejemplo?: string }>
 }) {
   if (process.env.ADMIN_VISTA_PREVIA !== '1') notFound()
   const { pantalla } = await params
@@ -44,7 +54,23 @@ export default async function VistaPrevia({ params, searchParams }: {
     const datos = await getCargaFecha(sb, sp.torneo ? Number(sp.torneo) : undefined, sp.fecha ? Number(sp.fecha) : undefined)
     contenido = <CargaFechaPantalla {...datos} soloLectura rutaBase="/admin/vista-previa/fecha" />
   } else if (pantalla === 'torneos') {
-    contenido = <TorneosPantalla {...await getPantallaTorneos(sb)} soloLectura />
+    const datos = await getPantallaTorneos(sb)
+    // ?ejemplo=verano: suma un torneo de EJEMPLO "Verano Masculino 2027" con
+    // sus días (sábado y domingo semana por medio) y 8 equipos, para mostrar
+    // el fixture con días en el video tutorial. No existe en la base.
+    if (sp.ejemplo === 'verano') {
+      const id = 9001
+      // Si ya hay uno con ese nombre en la base (oculto), se muestra solo el de ejemplo
+      datos.torneos = [{ id, nombre: 'Verano Masculino 2027', grupo: 'Verano 2027', tipo: 'liga', temporada: 2027, activo: true, visible: true, orden: 1, hereda_de: null,
+        pts_g20: 6, pts_g21: 4, pts_p12: 2, pts_p02: 1, categoria: 'masculino', playoff: null }, ...datos.torneos.filter(t => t.nombre !== 'Verano Masculino 2027')]
+      datos.horarios = [
+        { id: 1, torneo_id: id, dia_semana: 6, hora: '13:30', lugar: null, frecuencia: 'quincenal', desde_el: '2027-01-09' },
+        { id: 2, torneo_id: id, dia_semana: 7, hora: '13:30', lugar: null, frecuencia: 'quincenal', desde_el: '2027-01-17' },
+        ...datos.horarios,
+      ]
+      datos.inscripciones = [...datos.equipos.slice(0, 8).map((e, i) => ({ id: 90000 + i, torneo_id: id, equipo_id: e.id, zona: '-' })), ...datos.inscripciones]
+    }
+    contenido = <TorneosPantalla {...datos} soloLectura />
   } else if (pantalla === 'equipos' || pantalla === 'jugadores') {
     const datos = await getPantallaPlantel(sb, sp.torneo ? Number(sp.torneo) : undefined)
     const ruta = `/admin/vista-previa/${pantalla}`
@@ -134,9 +160,9 @@ export default async function VistaPrevia({ params, searchParams }: {
     return (
       <div className="tv"><CartProvider><div className="tv-wrap" style={{ paddingBlock: 30 }}>
         <TiendaCatalogo productos={[
-          { id: 'e1', nombre: 'Remera oficial 2026', tipo: 'Indumentaria', precio: 18000, descripcion: 'Algodón peinado, estampa del torneo.', talles: ['S', 'M', 'L', 'XL'], colores: ['Azul', 'Blanca'] },
-          { id: 'e2', nombre: 'Pelota Mikasa V200W', tipo: 'Pelotas', precio: 95000, descripcion: 'La oficial de los partidos.', talles: [], colores: [] },
-          { id: 'e3', nombre: 'Rodilleras', tipo: 'Accesorios', precio: 22000, descripcion: '', talles: ['M', 'L'], colores: [] },
+          { id: 'e1', nombre: 'Remera oficial 2026', tipo: 'Indumentaria', precio: 18000, descripcion: 'Algodón peinado, estampa del torneo.', talles: ['S', 'M', 'L', 'XL'], colores: ['Azul', 'Blanca'], imagen: ilustracion('remera') },
+          { id: 'e2', nombre: 'Pelota de vóley', tipo: 'Pelotas', precio: 95000, descripcion: 'La de los partidos.', talles: [], colores: [], imagen: ilustracion('pelota') },
+          { id: 'e3', nombre: 'Rodilleras', tipo: 'Accesorios', precio: 22000, descripcion: '', talles: ['M', 'L'], colores: [], imagen: ilustracion('rodilleras') },
         ]} />
       </div></CartProvider></div>
     )
@@ -147,5 +173,6 @@ export default async function VistaPrevia({ params, searchParams }: {
     notFound()
   }
 
-  return <Shell rol="admin" nombre="Vista previa">{contenido}</Shell>
+  // ?video=1: para el video tutorial, el nombre de quien entra
+  return <Shell rol="admin" nombre={sp.video ? 'Chris' : 'Vista previa'}>{contenido}</Shell>
 }

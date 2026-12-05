@@ -19,7 +19,9 @@ const iniciales = (n: string) => n.split(' ').filter(Boolean).slice(0, 2).map(p 
 const hoy = () => new Date().toISOString().slice(0, 10)
 const MAX_PENDIENTES = 5
 
-export function CuentaEquipo({ token, cuenta, comprobantes, datosPago, escudo }: {
+export function CuentaEquipo({ token, cuenta, comprobantes: delServidor, datosPago, escudo, vistaPrevia }: {
+  // Vista previa (datos de ejemplo): subir un comprobante se simula, sin base
+  vistaPrevia?: boolean
   token: string
   cuenta: CuentaCapitan
   comprobantes: ComprobanteCapitan[]
@@ -28,6 +30,8 @@ export function CuentaEquipo({ token, cuenta, comprobantes, datosPago, escudo }:
 }) {
   const [vista, setVista] = useState<'tr' | 'ef' | 'subir' | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  const [agregados, setAgregados] = useState<ComprobanteCapitan[]>([])
+  const comprobantes = [...agregados, ...delServidor]
   const debe = cuenta.saldo > 0
   const pendientes = comprobantes.filter(c => c.estado === 'pendiente')
   const cargosPendientes = cuenta.cargos.filter(c => c.pendiente > 0)
@@ -164,7 +168,11 @@ export function CuentaEquipo({ token, cuenta, comprobantes, datosPago, escudo }:
           <p className="note">Pedí que te lo marquen en el momento: va a aparecer acá apenas lo carguen.</p>
         </Dialogo>
       )}
-      {vista === 'subir' && <SubirComprobante token={token} saldo={cuenta.saldo} onCerrar={() => setVista(null)} onListo={() => { setVista(null); setToast('Comprobante enviado. Queda en revisión.') }} />}
+      {vista === 'subir' && <SubirComprobante token={token} saldo={cuenta.saldo} vistaPrevia={vistaPrevia} onCerrar={() => setVista(null)} onListo={nuevo => {
+        setVista(null)
+        if (nuevo) setAgregados(a => [nuevo, ...a])
+        setToast('Comprobante enviado. Queda en revisión.')
+      }} />}
 
       {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
     </>
@@ -204,7 +212,7 @@ function Dato({ k, v, mono, onCopiar }: { k: string; v?: string; mono?: boolean;
   )
 }
 
-function SubirComprobante({ token, saldo, onCerrar, onListo }: { token: string; saldo: number; onCerrar: () => void; onListo: () => void }) {
+function SubirComprobante({ token, saldo, vistaPrevia, onCerrar, onListo }: { token: string; saldo: number; vistaPrevia?: boolean; onCerrar: () => void; onListo: (nuevo?: ComprobanteCapitan) => void }) {
   const router = useRouter()
   const [archivo, setArchivo] = useState<File | null>(null)
   const [monto, setMonto] = useState(saldo > 0 ? String(Math.round(saldo)) : '')
@@ -223,6 +231,13 @@ function SubirComprobante({ token, saldo, onCerrar, onListo }: { token: string; 
     if (!Number.isFinite(importe) || importe <= 0) return setError('Poné el monto que pagaste.')
 
     setEnviando(true)
+    if (vistaPrevia) {
+      // Sin base: se simula la espera y el comprobante queda "En revisión" en la lista
+      await new Promise(r => setTimeout(r, 1200))
+      setEnviando(false)
+      onListo({ id: Date.now(), fecha, monto: importe, metodo: METODOS.find(m => m.valor === metodo)?.etiqueta ?? metodo, estado: 'pendiente' })
+      return
+    }
     try {
       // Fotos: se achican antes de subir (lado mayor 1600 px, JPEG ~0,8)
       const blob = archivo.type === 'application/pdf' ? archivo : await comprimirImagen(archivo, 1600, 0.8)
@@ -262,7 +277,13 @@ function SubirComprobante({ token, saldo, onCerrar, onListo }: { token: string; 
       <label className="fld">
         Foto o PDF del comprobante
         {/* accept con image/* abre la cámara o la galería en el celular */}
-        <input type="file" accept="image/*,application/pdf" onChange={e => setArchivo(e.target.files?.[0] ?? null)} />
+        {/* El input nativo muestra el texto en el idioma del navegador; se tapa
+            con un botón propio en castellano que dice qué archivo se eligió */}
+        <span className="archivo">
+          <input type="file" accept="image/*,application/pdf" onChange={e => setArchivo(e.target.files?.[0] ?? null)} />
+          <span className="boton">{archivo ? 'Cambiar' : 'Elegir foto o PDF'}</span>
+          <span className="nombre">{archivo ? archivo.name : 'Todavía no elegiste ninguno'}</span>
+        </span>
       </label>
       <label className="fld">
         Monto que pagaste

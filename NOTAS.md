@@ -12,6 +12,28 @@ Toto: QA-TANDA2.md; correr el SQL de `docs/pedidos-sql.md` (permiso para que
 el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
 
 ## Hecho
+- Video tutorial para Chris (`docs/video/GUION.md`, `docs/video/LEEME.md`,
+  `scripts/video/`). Todo grabado con Playwright (recordVideo 1920×1080) sobre
+  el sitio armado con `ADMIN_VISTA_PREVIA=1`: el panel y la página del equipo
+  son las vistas previas (datos de ejemplo, nada se guarda, sin CBU, tokens
+  ni plata real). Capa propia inyectada (`capaVideo` en `lib.cjs`): cursor
+  visible con círculo en cada clic, carteles grandes en estilo Transmisión en
+  el top layer (popover) para quedar arriba de los diálogos, escritura a 75 ms
+  por tecla. Celular: la app en un iframe dentro de un marco de teléfono sobre
+  el fondo noche. Placas y cierre: HTML animado grabado (`placas.cjs`). Montaje
+  con el ffmpeg del sistema (`montar.cjs`): recorte, fundidos de 0,3 s,
+  H.264 30 fps; versión WhatsApp en dos pasadas; un archivo por parte. Los
+  .mp4/.webm no se versionan (`entregables/` en .gitignore).
+- Revisión del video con capturas cada 10 s; corregido: carteles que tapaban
+  diálogos (modo panel: zoom 1,1 y cartel abajo a la derecha), fechas en
+  formato de EE.UU. (Chromium se lanza con `--lang=es-AR`), torneo de ejemplo
+  repetido en la vista previa de torneos, textos "Vista previa:" en los
+  avisos (con `data-video` se ocultan), versión WhatsApp más pesada que la
+  completa (objetivo: la mitad).
+- Página del capitán: el selector de archivo del comprobante ahora es un botón
+  propio en castellano ("Elegir foto o PDF" + nombre del archivo); el nativo
+  mostraba el idioma del navegador ("Choose File" en la grabación). Mismo
+  input por debajo (toca la cámara o la galería igual).
 - QA: tira de sponsors del pie. El logo se salía del recuadro (el img no tenía
   límites dentro de un grid de alto automático) y aparecía scroll vertical
   (overflow-x: auto implica overflow-y: auto). Ahora: recuadro fijo de 48×48,
@@ -370,6 +392,12 @@ el panel suba comprobantes de gastos). Chris: MANUAL-ADMIN.md.
 - No existe RPC para regenerar el token de un equipo: se hace con `update` a
   `equipo_tokens` con la sesión del admin.
 
+- Video: sin música (no hay `docs/video/musica.mp3` con licencia); el
+  comando exacto para sumarla está en `docs/video/LEEME.md`. Lo simulado en el
+  video: el login no se envía (no hay sesión), la carga de resultados, cuotas,
+  comprobantes y la subida del capitán son las vistas previas (responden como
+  si guardaran), la tienda usa productos de ejemplo y el comprobante es una
+  imagen inventada.
 ## Bloqueado
 - Nada bloqueante. Tanda 2: todo lo que escribe en la base (T1–T7) quedó sin
   probar contra la base (sin sesión de admin); los supuestos del SQL 13 están
