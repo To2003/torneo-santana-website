@@ -4,13 +4,26 @@ Memoria de trabajo. Se actualiza después de cada tarea. Al retomar: leer esto,
 `git status`, `git log -5` y seguir por "Próximo paso".
 
 ## Ahora
-Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). T7: textos del sitio editables.
+Tanda 2 (SPEC-TANDA2.md + SPEC-REDISENO.md). Rediseño "Transmisión" (SPEC-REDISENO.md), con T3, T4 y T8 adentro.
 
 ## Próximo paso
-T7 → rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
+Rediseño (T3, T4, T8 adentro) → cierre (QA-TANDA2.md,
 MANUAL-ADMIN.md, capturas, push).
 
 ## Hecho
+- T7 ✔ Textos del sitio editables: Ajustes → **Textos del sitio** (temporada,
+  título, descripción, fecha de inicio con selector, texto de fin, dirección,
+  link de Maps, link al reglamento y reglas como lista: agregar, quitar,
+  subir/bajar). Se guarda en `config.sitio` (validado en el servidor). El
+  sitio lee todo de `config.sitio` con respaldo campo por campo
+  (`lib/sitio.ts`, 5 tests): nunca un hueco. Mapa embebido armado con la
+  dirección (`google.com/maps?q=…&output=embed`); "Abrir en Maps" usa
+  `maps_url` o la búsqueda por dirección. `maps_url` vino vacío: el formulario
+  lo precarga con el link que estaba en el código (se guarda la primera vez
+  que alguien guarde). Reglamento vacío → el link de Drive de siempre. "Ver en
+  el sitio" aparece al guardar. Se borró el respaldo duplicado de
+  `app/(sitio)/page.tsx`; `configuracionMock` ya no se usa. Push hecho
+  (T2, T5, T6, T7). **Sin probar el guardado contra la base.**
 - T6 ✔ Pantalla **Playoffs** en el menú (grupo "De vez en cuando"). Arriba el
   interruptor general (`config.seccion_playoffs`, que salió de "Secciones del
   sitio"; **Toto ya lo había prendido**: está en true). Por torneo con
