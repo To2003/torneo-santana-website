@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { ShoppingCart, ImageOff } from 'lucide-react'
 import { useCart } from './cart-context'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { Producto } from '@/lib/types'
 
@@ -70,93 +69,53 @@ export function ProductoCard({ producto }: { producto: Producto }) {
 
   return (
     <>
-      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-md transition-shadow hover:shadow-lg">
-        <div className="relative flex aspect-square items-center justify-center bg-slate-100">
+      <article className="tv-producto">
+        <div className="img">
           {producto.imagen && !imagenError ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={producto.imagen}
-              alt={producto.nombre}
-              className="h-full w-full object-cover"
-              referrerPolicy="no-referrer"
-              onError={() => setImagenError(true)}
-            />
+            // eslint-disable-next-line @next/next/no-img-element -- imágenes del Sheet o de Storage, de dominios variables
+            <img src={producto.imagen} alt={producto.nombre} loading="lazy" referrerPolicy="no-referrer" onError={() => setImagenError(true)} />
           ) : (
-            <ImageOff className="h-10 w-10 text-muted-foreground/40" />
-          )}
-          {producto.tipo && (
-            <span className="absolute left-2 top-2 rounded-full bg-torneo-primary px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
-              {producto.tipo}
-            </span>
+            <ImageOff className="h-10 w-10 text-slate-400" aria-hidden="true" />
           )}
         </div>
-
-        <div className="flex flex-1 flex-col gap-2 p-4">
-          <h3 className="font-bold uppercase tracking-wide text-foreground">{producto.nombre}</h3>
-          {producto.descripcion && (
-            <p className="text-sm text-muted-foreground">{producto.descripcion}</p>
-          )}
-          <span className="text-lg font-black text-torneo-primary">{formatearPrecio(producto.precio)}</span>
-
-          <button
-            type="button"
-            onClick={handleAgregarClick}
-            className="mt-auto flex items-center justify-center gap-2 rounded-lg bg-torneo-primary py-2 text-sm font-semibold text-white transition-colors hover:bg-torneo-primary-dark"
-          >
-            <ShoppingCart className="h-4 w-4" />
-            {agregado ? '¡Agregado!' : 'Agregar al carrito'}
+        <div className="cuerpo">
+          {producto.tipo && <span className="tipo">{producto.tipo}</span>}
+          <h3>{producto.nombre}</h3>
+          {producto.descripcion && <p className="tv-muted" style={{ margin: 0, fontSize: 14 }}>{producto.descripcion}</p>}
+          <span className="precio">{formatearPrecio(producto.precio)}</span>
+          <button type="button" onClick={handleAgregarClick} className="tv-btn" style={{ marginTop: 'auto' }} aria-live="polite">
+            <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+            {agregado ? 'Agregado' : 'Agregar al carrito'}
           </button>
         </div>
-      </div>
+      </article>
 
-      {/* Popup para elegir talle/color antes de agregar */}
+      {/* Talle y color antes de agregar */}
       <Dialog open={modalAbierto} onOpenChange={setModalAbierto}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="tv-dialogo sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>{producto.nombre}</DialogTitle>
+            <DialogTitle className="tv-cond" style={{ fontSize: 26, fontWeight: 900 }}>{producto.nombre}</DialogTitle>
           </DialogHeader>
-
-          <div className="space-y-3">
+          <div className="space-y-4">
             {necesitaTalle && (
               <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">Talle</label>
-                <Select value={talle} onValueChange={setTalle}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Elegí un talle" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {producto.talles.map((t) => (
-                      <SelectItem key={t} value={t}>{t}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <span className="tv-h3" id={`talle-${producto.id}`}>Talle</span>
+                <div className="tv-opciones" role="group" aria-labelledby={`talle-${producto.id}`}>
+                  {producto.talles.map(t => <button key={t} type="button" aria-pressed={talle === t} onClick={() => setTalle(t)}>{t}</button>)}
+                </div>
               </div>
             )}
-
             {necesitaColor && (
               <div>
-                <label className="mb-1 block text-sm font-medium text-foreground">Color</label>
-                <Select value={color} onValueChange={setColor}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Elegí un color" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {producto.colores.map((c) => (
-                      <SelectItem key={c} value={c}>{c}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <span className="tv-h3" id={`color-${producto.id}`}>Color</span>
+                <div className="tv-opciones" role="group" aria-labelledby={`color-${producto.id}`}>
+                  {producto.colores.map(c => <button key={c} type="button" aria-pressed={color === c} onClick={() => setColor(c)}>{c}</button>)}
+                </div>
               </div>
             )}
           </div>
-
-          <button
-            type="button"
-            onClick={handleConfirmarModal}
-            disabled={!puedeConfirmar}
-            className="flex items-center justify-center gap-2 rounded-lg bg-torneo-primary py-2.5 text-sm font-semibold text-white transition-colors hover:bg-torneo-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <ShoppingCart className="h-4 w-4" />
+          <button type="button" onClick={handleConfirmarModal} disabled={!puedeConfirmar} className="tv-btn">
+            <ShoppingCart className="h-4 w-4" aria-hidden="true" />
             Agregar al carrito
           </button>
         </DialogContent>

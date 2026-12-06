@@ -4,12 +4,36 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Colores del Torneo Santana */
+  /* === Paleta "Transmisión" (SPEC-REDISENO.md). Un solo lugar para todo el
+     sitio, el panel y la página del capitán. Donde el sitio ya tenía un color
+     casi igual al de la maqueta, se usa el del sitio (ver NOTAS.md):
+       --tv-night  #0d2340  (maqueta #0F1838; era --torneo-primary-dark)
+       --tv-gold   #f5a623  (maqueta #F7B528; era --torneo-accent)
+       --tv-orange #e8752a  (maqueta #F27A1E; era --torneo-court)
+     El resto no tenía equivalente y queda como en la maqueta. */
+  --tv-night: #0d2340;    /* fondo general */
+  --tv-navy: #17224a;     /* superficies, encabezados de sección */
+  --tv-navy-2: #1f2d60;   /* filas, chips inactivos */
+  --tv-row: #1a2654;      /* filas alternadas de tablas */
+  --tv-row-alt: #1d2a5c;
+  --tv-pos: #24336e;      /* bloque de posición que no clasifica, marcador perdedor */
+  --tv-gold: #f5a623;     /* puntos, ganador, activo, cinta */
+  --tv-orange: #e8752a;   /* clasificados, navegación activa, franjas */
+  --tv-ink: #eef2ff;      /* texto principal */
+  --tv-muted: #9aa6cc;    /* texto secundario */
+  --tv-line: #2a3972;     /* bordes y separadores */
+  --tv-neg: #f08173;      /* diferencias negativas */
+  /* Fuentes (next/font pone --font-barlow-tv y --font-texto en <html>, ver lib/fuentes.ts) */
+  --tv-titulos: var(--font-barlow-tv), 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --tv-texto: var(--font-texto), 'Inter', system-ui, sans-serif;
+
+  /* Colores del Torneo Santana (nombres de antes, apuntan a la paleta) */
   --torneo-primary: #1a5f7a;
-  --torneo-primary-dark: #0d2340;
-  --torneo-accent: #f5a623;
+  --torneo-primary-dark: var(--tv-night);
+  --torneo-navy: #1a3a5c;
+  --torneo-accent: var(--tv-gold);
   --torneo-accent-light: #ffd54f;
-  --torneo-court: #e8752a;
+  --torneo-court: var(--tv-orange);
   --torneo-court-light: #f5a262;
   
   /* Colores de posiciones */
@@ -54,12 +78,24 @@
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback', system-ui, sans-serif;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback', monospace;
+  --font-sans: var(--font-texto), 'Inter', system-ui, sans-serif;
+
+  /* Paleta "Transmisión" como utilidades de Tailwind: bg-night, text-gold… */
+  --color-night: var(--tv-night);
+  --color-navy: var(--tv-navy);
+  --color-navy-2: var(--tv-navy-2);
+  --color-row: var(--tv-row);
+  --color-row-alt: var(--tv-row-alt);
+  --color-gold: var(--tv-gold);
+  --color-orange: var(--tv-orange);
+  --color-ink: var(--tv-ink);
+  --color-apagado: var(--tv-muted);
+  --color-linea: var(--tv-line);
   
   /* Custom torneo colors */
   --color-torneo-primary: var(--torneo-primary);
   --color-torneo-primary-dark: var(--torneo-primary-dark);
+  --color-torneo-navy: var(--torneo-navy);
   --color-torneo-accent: var(--torneo-accent);
   --color-torneo-accent-light: var(--torneo-accent-light);
   --color-torneo-court: var(--torneo-court);
@@ -152,3 +188,32 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--torneo-primary-dark);
 }
+
+/* --- Movimiento del sitio público (components/shared/movimiento.tsx) ---------- */
+/* Aparición al entrar en pantalla. Solo se esconde lo que JS marcó como
+   "esperando" (fuera de pantalla al cargar), así sin JS todo se ve. */
+.aparecer-esperando { opacity: 0; transform: translateY(14px) }
+.aparecer-entrando { animation: aparecer-entrar 0.55s cubic-bezier(.2, .7, .2, 1) both }
+@keyframes aparecer-entrar { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+
+/* Cambio de pestaña en /tablas */
+.panel-entrar { animation: panel-entrar 0.28s ease-out both }
+@keyframes panel-entrar { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+
+/* Líneas de cancha de vóley como separador sutil */
+.lineas-cancha {
+  background-image:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(255,255,255,.22) calc(50% - 1px), rgba(255,255,255,.22) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(0deg, rgba(255,255,255,.14) 2px, transparent 2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aparecer-esperando { opacity: 1; transform: none }
+  .aparecer-entrando, .panel-entrar { animation: none }
+  html { scroll-behavior: auto }
+}
+
+/* Tablas de posiciones: la fila que se toca o se enfoca queda marcada (en el
+   celular ayuda a no perder el renglón al deslizar la tabla) */
+.fila-tabla:focus-within > td,
+.fila-tabla:active > td { background-color: #fff4d6 !important }

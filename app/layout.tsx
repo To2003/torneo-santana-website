@@ -1,20 +1,24 @@
-import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
-import { Navbar } from '@/components/layout/navbar'
-import { Footer } from '@/components/layout/footer'
-import { AutoRefresh } from '@/components/shared/auto-refresh'
-import { CartProvider } from '@/components/tienda/cart-context'
+import type { Metadata, Viewport } from 'next'
+import { clasesFuentes } from '@/lib/fuentes'
 import './globals.css'
 
-const _geist = Geist({ subsets: ['latin'] })
-const _geistMono = Geist_Mono({ subsets: ['latin'] })
+// URL base para los links absolutos de Open Graph. En Vercel se puede pisar con
+// NEXT_PUBLIC_SITE_URL (por ejemplo, con un dominio propio).
+const SITIO = process.env.NEXT_PUBLIC_SITE_URL || 'https://torneo-santana-website.vercel.app'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITIO),
   title: 'Torneo Santana | Torneo de Voley',
   description: 'El torneo de voley más emocionante de la zona. Tabla de posiciones, fixture, equipos y resultados.',
   generator: 'v0.app',
   keywords: ['voley', 'volleyball', 'torneo', 'santana', 'deportes', 'equipos'],
+  openGraph: {
+    type: 'website',
+    locale: 'es_AR',
+    siteName: 'Torneo Santana',
+    title: 'Torneo Santana | Torneo de Voley',
+    description: 'Tablas de posiciones, fixture, equipos y resultados del Torneo Santana.',
+  },
   icons: {
     icon: [
       {
@@ -30,23 +34,22 @@ export const metadata: Metadata = {
   },
 }
 
+export const viewport: Viewport = {
+  themeColor: '#0d2340',
+}
+
+// Layout raíz: solo html y body. El navbar, el pie, el carrito, el
+// auto-refresco y Analytics van en app/(sitio)/layout.tsx, para que el panel
+// (/admin) y la página del capitán (/equipo/[token]) no los hereden.
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className="bg-background">
+    <html lang="es" className={`bg-background ${clasesFuentes}`}>
       <body className="font-sans antialiased min-h-screen flex flex-col">
-        <AutoRefresh />
-        <CartProvider>
-          <Navbar />
-          <main className="flex-1">
-            {children}
-          </main>
-          <Footer />
-        </CartProvider>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {children}
       </body>
     </html>
   )

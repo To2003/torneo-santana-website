@@ -6,10 +6,22 @@ __v0_jsx-dev-runtime.ts
 .v0-trash/
 .vercel/
 
-# Environment variables
-.env*.local
+# Environment variables: ningún .env se versiona (salvo el ejemplo, sin valores)
+.env*
+!.env.example
 
 # Common ignores
 node_modules
 .next/
 .DS_Store
+
+# Generado por tsc
+tsconfig.tsbuildinfo
+
+# Video tutorial: los clips y los .mp4 no se versionan (se generan con scripts/video/)
+entregables/
+*.mp4
+*.webm
+
+# Python (scripts/video/sonido.py)
+__pycache__/

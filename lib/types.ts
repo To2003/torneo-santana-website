@@ -11,6 +11,25 @@ export interface Equipo {
   grupo: '1' | '2'
   playoff: boolean
   logo?: string
+  // Títulos ganados (palmares, puesto 1), por ejemplo "Campeón Copa de Oro 2026".
+  // Vacío si config.seccion_palmares está apagada.
+  titulos?: string[]
+}
+
+// Sponsor activo (de v_sponsors_activos, ya filtrado por activo y vigencia)
+export interface Sponsor {
+  id: number
+  nombre: string
+  nivel: 'vip' | 'banner' | 'tira'
+  logo?: string // URL pública armada desde logo_url
+  link?: string
+  texto?: string
+  boton?: string // texto del botón de la tarjeta (vacío = "Visitar")
+}
+
+export interface ConfigPopupSponsors {
+  activo: boolean
+  frecuencia_horas: number
 }
 
 export interface Partido {
@@ -94,6 +113,15 @@ export interface JugadorConEstadisticas {
   sanciones: number
 }
 
+// Encabezado de la página de un equipo: su fila en la tabla de un torneo
+export interface ResumenEquipo {
+  torneo: string // nombre del torneo del que salen los números
+  pj: number
+  pg: number
+  pp: number
+  pts: number
+}
+
 export interface Producto {
   id: string
   nombre: string
@@ -140,7 +168,37 @@ export interface RondaLlave {
   cruces: CruceLlave[]
 }
 
+// ---- Tablas del grupo de torneos visible (zonas, copas y llaves) ----
+
+// Una tabla de posiciones lista para mostrar: una por zona, o una sola si el
+// torneo no tiene zonas
+export interface TablaGrupo {
+  id: string
+  titulo: string
+  posiciones: Posicion[]
+  corte?: { posicion: number; etiqueta: string }
+  variante?: 'oro' | 'plata'
+}
+
+// Una pestaña de /tablas: una tabla o una llave. `enJuego` marca las del nivel
+// que se está jugando (clasificación, copas o llaves)
+export interface PestanaTablas {
+  id: string
+  titulo: string
+  enJuego: boolean
+  // Selector de dos niveles (T4): el torneo o fase (primer nivel) y, adentro,
+  // la zona o "Tabla" / "Llaves" (segundo nivel)
+  grupoId: string
+  grupoTitulo: string
+  subTitulo: string
+  // Aclaración del torneo ("Suma los puntos de la clasificación…")
+  nota?: string
+  tabla?: TablaGrupo
+  llave?: Llave
+}
+
 export interface Llave {
+  // 'playoff' se muestra dorada y 'playout' plateada (ver LlaveView)
   id: 'playoff' | 'playout'
   titulo: string
   descripcion: string

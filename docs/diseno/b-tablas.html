@@ -1,0 +1,106 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>B · Tablas</title>
+<style>
+:root{--night:#0F1838;--navy:#17224A;--navy2:#1F2D60;--row:#1A2654;--rowalt:#1D2A5C;--gold:#F7B528;--orange:#F27A1E;--ink:#EEF2FF;--muted:#9AA6CC;--line:#2A3972}
+*{box-sizing:border-box}body{margin:0;background:var(--night);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+.crest{display:inline-grid;place-items:center;border-radius:50%;font-weight:700;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:max(16px,4vw)}
+.cond{font-family:'Barlow Condensed',Inter,sans-serif;font-weight:900;font-style:italic;text-transform:uppercase}
+header .wrap{display:flex;align-items:center;height:72px;gap:28px}
+.mark{display:flex;align-items:center;gap:10px;font-size:26px;line-height:1}
+.mark i{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 18%,var(--gold) 19% 46%,#2b5fb4 47%);display:block}
+.mark b{color:var(--gold)}
+nav{margin-left:auto;display:flex;gap:6px}
+nav a{font:800 15px 'Barlow Condensed';text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:8px 14px}
+nav a.on{color:var(--night);background:var(--orange);clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+.ph{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.ph:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 0 70%,var(--orange) 70% 75%,var(--gold) 75% 76%,transparent 76%),linear-gradient(180deg,var(--navy),var(--night))}
+.ph .wrap{position:relative;padding-block:40px 44px}
+.ph h1{font-size:clamp(52px,7vw,96px);line-height:.85;margin:0}
+.ph p{margin:10px 0 0;color:var(--muted)}
+/* selector en dos niveles */
+.lvl1{display:flex;margin:30px 0 0;gap:6px}
+.lvl1 button{flex:0 0 auto;border:0;cursor:pointer;background:var(--navy2);color:var(--muted);font:900 italic 22px 'Barlow Condensed';text-transform:uppercase;padding:12px 28px;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%)}
+.lvl1 button.on{background:var(--gold);color:var(--night)}
+.lvl2{display:flex;gap:22px;margin:16px 0 18px;border-bottom:1px solid var(--line)}
+.lvl2 span{font:800 16px 'Barlow Condensed';text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:8px 0;border-bottom:3px solid transparent;margin-bottom:-1px}
+.lvl2 span.on{color:var(--ink);border-color:var(--orange)}
+.lvl2 .info{margin-left:auto;text-transform:none;font:500 13px Inter;letter-spacing:0;align-self:center;border:0}
+/* tabla tipo gráfico de TV */
+.tb{display:grid;grid-template-columns:44px minmax(0,1fr) repeat(8,52px) 64px;font-variant-numeric:tabular-nums}
+.tb .h{font:700 12px Inter;color:var(--muted);text-align:center;padding:0 0 8px}.tb .h.l{text-align:left;padding-left:14px}
+.tb .r{display:contents}
+.tb .c{background:var(--row);text-align:center;padding:10px 0;margin-bottom:4px;align-self:stretch;display:flex;align-items:center;justify-content:center;color:#C9D2EE}
+.tb .r:nth-child(even) .c{background:var(--rowalt)}
+.tb .p{font:900 italic 24px 'Barlow Condensed';background:#24336E!important;color:var(--ink)}
+.tb .r.cl .p{background:var(--orange)!important;color:var(--night)}
+.tb .n{justify-content:flex-start;gap:12px;padding-left:14px;font:800 20px 'Barlow Condensed';text-transform:uppercase;color:var(--ink)}
+.tb .pt{font:900 italic 28px 'Barlow Condensed';color:var(--gold)!important;background:#14204A!important}
+.tb .neg{color:#F08173}
+.star{color:var(--gold);font-style:normal;font-size:15px}
+.cut{grid-column:1/-1;height:3px;background:linear-gradient(90deg,var(--orange),var(--gold));margin:0 0 6px}
+.leg{display:flex;gap:18px;margin-top:10px;color:var(--muted);font-size:13px}.leg i{display:inline-block;width:12px;height:12px;background:var(--orange);margin-right:6px;vertical-align:-1px}
+/* llaves */
+h2{font-size:44px;line-height:1;margin:56px 0 18px}
+.br{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;align-items:center}
+.col h3{font:800 15px 'Barlow Condensed';text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
+.mt{margin-bottom:14px;background:var(--navy);border-left:4px solid var(--line)}
+.mt.fin{border-left-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.mt .tp{display:flex;justify-content:space-between;font:700 12px Inter;color:var(--muted);padding:7px 12px 4px}
+.mt .ln{display:grid;grid-template-columns:26px 30px minmax(0,1fr) 40px;align-items:center;gap:8px;padding:6px 0 6px 12px}
+.mt .ln .s{font:700 12px Inter;color:var(--muted)}
+.mt .ln .nm{font:800 18px 'Barlow Condensed';text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt .ln.l .nm{color:var(--muted)}
+.mt .ln b{align-self:stretch;display:grid;place-items:center;font:900 italic 24px 'Barlow Condensed';background:#2A3A78}
+.mt .ln.w b{background:var(--gold);color:var(--night)}
+.bye{padding:6px 12px 10px;color:var(--muted);font-size:13px}
+footer{padding:40px 0;color:var(--muted);font-size:14px}
+@media (max-width:760px){
+ nav{display:none}header .wrap{height:60px}.mark{font-size:22px}
+ .ph:before{background:linear-gradient(115deg,transparent 0 86%,var(--orange) 86% 92%,var(--gold) 92% 93%,transparent 93%),linear-gradient(180deg,var(--navy),var(--night))}.ph p{max-width:80%}
+ .ph .wrap{padding-block:26px 30px}.ph h1{font-size:56px}
+ .lvl1{gap:4px}.lvl1 button{flex:1;font-size:17px;padding:11px 4px}
+ .lvl2{gap:16px}.lvl2 .info{display:none}
+ .tb{grid-template-columns:36px minmax(0,1fr) 40px 40px 52px}
+ .tb .hm{display:none}.tb .n{font-size:17px;gap:8px;padding-left:8px}.tb .p{font-size:20px}.tb .pt{font-size:24px}
+ .br{grid-template-columns:1fr}h2{font-size:38px}
+}
+</style></head><body>
+<header><div class="wrap"><div class="mark cond"><i></i>Torneo <b>Santana</b></div>
+<nav><a>Inicio</a><a class="on">Tablas</a><a>Fixture</a><a>Equipos</a><a>Tienda</a></nav></div></header>
+<div class="ph"><div class="wrap"><h1 class="cond">Tablas</h1><p>Temporada 2026 · actualizado al final de la fecha 14</p></div></div>
+<div class="wrap">
+ <div class="lvl1"><button>Clasificación</button><button class="on">Copa de Oro</button><button>Copa de Plata</button></div>
+ <div class="lvl2"><span class="on">Tabla</span><span>Llaves</span><span class="info">Suma los puntos de la clasificación entre equipos de la copa</span></div>
+ <div class="tb" id="tb"></div>
+ <div class="leg"><span><i></i>Clasifican a semifinales</span><span><span class="star">★</span> Campeón</span></div>
+
+ <h2 class="cond">Llaves · Copa de Plata</h2>
+ <div class="br">
+  <div class="col"><h3>Cuartos de final</h3>
+   <div class="mt"><div class="tp"><span>1° vs 8°</span><span>Libre</span></div><div class="ln w" id="q0"></div><div class="bye">Pasa directo a semifinales</div></div>
+   <div class="mt" id="q1"></div><div class="mt" id="q2"></div><div class="mt" id="q3"></div></div>
+  <div class="col"><h3>Semifinales</h3><div class="mt" id="s1"></div><div class="mt" id="s2"></div></div>
+  <div class="col"><h3>Final</h3><div class="mt fin" id="f1"></div><h3 style="margin-top:22px">Tercer puesto</h3><div class="mt" id="f3"></div></div>
+ </div>
+</div>
+<footer class="wrap">Torneo Santana · vóley mixto amateur · Tigre</footer>
+<script src="datos.js"></script>
+<script>
+const T=[['Furiosos',7,6,1,5,1,13,3,10,36],['Superamigos',7,5,2,4,2,12,5,7,32],['Cachirla',7,5,2,4,0,10,5,5,30],['Pingüinos',7,4,3,4,0,8,6,2,27],['Whisky',7,4,3,2,0,8,8,0,23],['EXA',7,2,5,2,0,4,10,-6,17],['Team Río',7,2,5,1,1,5,11,-6,16],['Alter',7,0,7,0,2,2,14,-12,9]];
+let h='<div class="h">#</div><div class="h l">Equipo</div>'+['PJ','PG','PP','G2','P3','SF','SC','Dif'].map((x,i)=>`<div class="h ${[1,2,3,4,5,6,7].includes(i)&&i!=1&&i!=7?'hm':''}">${x}</div>`).join('')+'<div class="h">Pts</div>';
+// en celu quedan PJ, PG, Dif... simplificamos: PJ, PG y Pts
+h='<div class="h">#</div><div class="h l">Equipo</div><div class="h">PJ</div><div class="h">PG</div>'+['PP','G2','P3','SF','SC','Dif'].map(x=>`<div class="h hm">${x}</div>`).join('')+'<div class="h">Pts</div>';
+T.forEach((r,i)=>{h+=`<div class="r ${i<4?'cl':''}"><div class="c p">${i+1}</div><div class="c n">${crest(r[0],28)}${r[0]}${i==0?' <span class="star">★</span>':''}</div><div class="c">${r[1]}</div><div class="c">${r[2]}</div>`+[3,4,5,6,7].map(k=>`<div class="c hm">${r[k]}</div>`).join('')+`<div class="c hm ${r[8]<0?'neg':''}">${r[8]>0?'+':''}${r[8]}</div><div class="c pt">${r[9]}</div></div>`; if(i==3)h+='<div class="cut"></div>';});
+document.getElementById('tb').innerHTML=h;
+const ln=(s,n,g,w)=>`<div class="ln ${w?'w':'l'}"><span class="s">${s}°</span>${crest(n,26)}<span class="nm">${n}</span><b>${g}</b></div>`;
+const mt=(tp,f,a,b)=>`<div class="tp"><span>${tp}</span><span>${f}</span></div>`+ln(a[0],a[1],a[2],a[2]>b[2])+ln(b[0],b[1],b[2],b[2]>a[2]);
+document.getElementById('q0').innerHTML=`<span class="s">1°</span>${crest('The Muertos',26)}<span class="nm">The Muertos</span><b>–</b>`;
+document.getElementById('q1').innerHTML=mt('4° vs 5°','Fecha 12',[4,'LCS',0],[5,'Rejunte',2]);
+document.getElementById('q2').innerHTML=mt('2° vs 7°','Fecha 12',[2,'SANJOSE',2],[7,'Saque de abajo',1]);
+document.getElementById('q3').innerHTML=mt('3° vs 6°','Fecha 12',[3,'Martínez Voley',2],[6,'Old Fashion',0]);
+document.getElementById('s1').innerHTML=mt('Semifinal 1','Fecha 13',[1,'The Muertos',2],[5,'Rejunte',1]);
+document.getElementById('s2').innerHTML=mt('Semifinal 2','Fecha 13',[2,'SANJOSE',0],[3,'Martínez Voley',2]);
+document.getElementById('f1').innerHTML=mt('Final','Fecha 14',[1,'The Muertos',3],[3,'Martínez Voley',0]);
+document.getElementById('f3').innerHTML=mt('3er puesto','Fecha 14',[5,'Rejunte',0],[2,'SANJOSE',2]);
+</script></body></html>
